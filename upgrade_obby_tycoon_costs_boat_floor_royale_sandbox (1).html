@@ -1,0 +1,2563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ROADBLOCKS — Play, Build, Explore</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Fredoka & Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Three.js for 3D Rendering -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Tone.js for Synthesized Retro/Game Sound Effects -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #111216;
+            color: #ffffff;
+            overflow-x: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        .font-brand {
+            font-family: 'Fredoka', sans-serif;
+        }
+        .game-card {
+            transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.22s ease;
+        }
+        .game-card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 14px 30px -6px rgba(0, 162, 255, 0.28);
+        }
+        .rb-btn {
+            transition: transform 0.12s ease, filter 0.12s ease;
+        }
+        .rb-btn:active {
+            transform: scale(0.95);
+        }
+        #gameCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+        }
+        #avatarCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+        }
+        @keyframes floatPulse {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-4px); }
+        }
+        .animate-float {
+            animation: floatPulse 3s ease-in-out infinite;
+        }
+    </style>
+
+    <style id="roadblocks-platform-refresh">
+      :root{color-scheme:light}
+      body{background:#f7f7f8!important;color:#191919!important;font-family:Arial,Helvetica,sans-serif!important}
+      #platformNavbar{background:#fff!important;color:#191919!important;border-bottom:1px solid #d8dadd!important;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+      #platformNavbar button{color:#191919}
+      #platformNavbar .bg-\[\#252834\]{background:#f1f2f3!important;color:#191919!important}
+      #platformNavbar .bg-\[\#191b22\]{background:#fff!important}
+      #platformNavbar .bg-clip-text{background-image:none!important;color:#191919!important;-webkit-text-fill-color:#191919!important}
+      #discoverView{max-width:1440px!important}
+      #discoverView .game-card{background:#fff!important;border:1px solid #d8dadd!important;border-radius:12px!important;box-shadow:0 1px 2px rgba(0,0,0,.06);transition:transform .16s ease,box-shadow .16s ease}
+      #discoverView .game-card:hover{transform:translateY(-3px);box-shadow:0 8px 24px rgba(0,0,0,.12)!important}
+      #discoverView .game-card h3{color:#191919!important}
+      #discoverView .game-card p{color:#60646c!important}
+      #discoverView .game-card .border-white\/5{border-color:#e5e7eb!important}
+      #discoverView .game-card .text-gray-400{color:#60646c!important}
+      #discoverView .game-card .p-4 .text-white{color:#191919!important}
+      #discoverView .game-card .text-emerald-400{color:#16834a!important}
+      #avatarView .bg-\[\#191b22\]{background:#fff!important;color:#191919!important;border-color:#d8dadd!important}
+      #avatarView h2,#avatarView h3{color:#191919!important}
+      #gameViewport{background:#000!important;color:#fff!important}
+      #gameToolbar{max-width:calc(100vw - 24px);display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+      @media(max-width:640px){#platformNavbar{padding-left:10px!important;padding-right:10px!important}#platformNavbar .font-brand{font-size:17px!important}#discoverView{padding-left:12px!important;padding-right:12px!important}}
+    </style>
+</head>
+<body class="bg-[#111216] text-white min-h-screen flex flex-col">
+
+    <!-- ===================================================================== -->
+    <!-- TOP PLATFORM NAVIGATION BAR                                           -->
+    <!-- ===================================================================== -->
+    <header id="platformNavbar" class="sticky top-0 z-40 bg-[#191b22]/95 backdrop-blur-md border-b border-[#2a2d37] px-4 py-2.5 flex items-center justify-between">
+        <!-- Brand Logo & Navigation -->
+        <div class="flex items-center gap-4 sm:gap-6">
+            <button onclick="switchTab('discover')" class="flex items-center gap-2.5 cursor-pointer group">
+                <div class="w-9 h-9 bg-gradient-to-br from-sky-400 to-blue-600 rounded-lg flex items-center justify-center shadow-lg shadow-blue-500/30 transform -rotate-6 group-hover:rotate-0 transition">
+                    <div class="w-4 h-4 bg-[#191b22] rounded-sm transform rotate-12"></div>
+                </div>
+                <span class="font-brand text-xl sm:text-2xl font-bold tracking-tight bg-gradient-to-r from-white to-gray-300 bg-clip-text text-transparent">
+                    ROADBLOCKS
+                </span>
+            </button>
+
+            <nav class="flex items-center gap-1 sm:gap-2">
+                <button id="navDiscoverBtn" onclick="switchTab('discover')" class="px-3 py-1.5 rounded-lg text-sm font-semibold bg-white/10 text-white transition cursor-pointer">
+                    Games
+                </button>
+                <button id="navAvatarBtn" onclick="switchTab('avatar')" class="px-3 py-1.5 rounded-lg text-sm font-semibold text-gray-400 hover:text-white hover:bg-white/5 transition cursor-pointer">
+                    Avatar & Shop
+                </button>
+            </nav>
+        </div>
+
+        <!-- User Profile, Roadbux Counter & Sound Toggle -->
+        <div class="flex items-center gap-2.5 sm:gap-4">
+            <button id="soundToggleBtn" onclick="toggleSound()" title="Toggle Sound" class="p-2 rounded-lg bg-[#252834] hover:bg-[#313544] text-gray-300 transition cursor-pointer">
+                <svg id="soundIconOn" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
+                </svg>
+                <svg id="soundIconOff" class="w-4 h-4 hidden text-rose-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15zM17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"/>
+                </svg>
+            </button>
+
+            <!-- Roadbux Currency Badge -->
+            <div onclick="switchTab('avatar')" title="Click to spend Roadbux in Avatar Shop" class="flex items-center gap-1.5 bg-[#252834] hover:bg-[#2f3342] border border-amber-500/30 px-3 py-1.5 rounded-full cursor-pointer transition">
+                <div class="w-4 h-4 rounded-full bg-gradient-to-tr from-amber-500 to-yellow-300 flex items-center justify-center text-[10px] font-black text-black shadow">
+                    R$
+                </div>
+                <span id="roadbuxBalance" class="text-xs sm:text-sm font-bold text-amber-300">2,500</span>
+            </div>
+
+            <!-- Player Pill -->
+            <div onclick="switchTab('avatar')" class="hidden sm:flex items-center gap-2 bg-[#252834] hover:bg-[#2f3342] px-3 py-1.5 rounded-full cursor-pointer transition">
+                <div class="w-5 h-5 rounded-full bg-gradient-to-r from-emerald-400 to-cyan-500 flex items-center justify-center text-[10px] font-bold text-black">
+                    B
+                </div>
+                <span id="navUsername" class="text-xs font-semibold text-gray-200">Guest_9042</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 1: DISCOVER / GAMES HUB                                          -->
+    <!-- ===================================================================== -->
+    <main id="discoverView" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
+        <!-- Hero Banner -->
+        <div class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#1d263b] via-[#1b3a4b] to-[#1e293b] border border-sky-500/20 p-6 sm:p-8 mb-8 shadow-2xl">
+            <div class="relative z-10 max-w-2xl">
+                <span class="inline-block px-3 py-1 rounded-full bg-sky-500/20 text-sky-300 text-xs font-bold uppercase tracking-wider mb-3">
+                    COMMUNITY GAME PLATFORM
+                </span>
+                <h1 class="font-brand text-3xl sm:text-4xl md:text-5xl font-bold text-white mb-3 leading-tight">
+                    Your next favorite world is one click away.
+                </h1>
+                <p class="text-gray-300 text-sm sm:text-base mb-5">
+                    Explore original 3D experiences, customize your avatar, earn rewards, and discover something new.
+                </p>
+                <div class="flex flex-wrap gap-3">
+                    <button onclick="launchGame('obby')" class="rb-btn px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-sm shadow-lg shadow-emerald-500/25 flex items-center gap-2 cursor-pointer">
+                        <span>▶</span> Play Mega Sky Obby
+                    </button>
+                    <button onclick="switchTab('avatar')" class="rb-btn px-5 py-2.5 rounded-xl bg-amber-400/20 hover:bg-amber-400/30 border border-amber-400/40 text-amber-200 font-semibold text-sm cursor-pointer">
+                        🛍️ Roadbux Accessory Shop
+                    </button>
+                </div>
+            </div>
+            <div class="hidden md:block absolute -right-10 -bottom-10 w-72 h-72 rounded-full bg-sky-500/20 blur-3xl pointer-events-none"></div>
+            <div class="hidden md:flex absolute right-12 top-1/2 -translate-y-1/2 w-36 h-36 rounded-2xl bg-gradient-to-tr from-blue-500 to-cyan-300 rotate-12 items-center justify-center shadow-2xl animate-float pointer-events-none">
+                <div class="w-16 h-16 bg-[#111216] rounded-lg -rotate-12"></div>
+            </div>
+        </div>
+
+        <div class="mb-6 flex flex-col sm:flex-row gap-3">
+            <div class="relative flex-1"><span class="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400">⌕</span><input id="gameSearch" type="search" placeholder="Search experiences" oninput="filterGames(this.value)" class="w-full rounded-xl border border-[#d8dadd] bg-white text-[#191919] pl-11 pr-4 py-3 text-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-100"></div>
+            <div class="flex items-center gap-2 text-xs font-semibold text-[#60646c]"><span class="rounded-full bg-white border border-[#d8dadd] px-3 py-2">All experiences</span><span class="rounded-full bg-white border border-[#d8dadd] px-3 py-2">Featured</span></div>
+        </div>
+
+        <!-- Section Header -->
+        <div class="flex items-center justify-between mb-4">
+            <h2 class="font-brand text-xl sm:text-2xl font-bold text-white flex items-center gap-2">
+                <span>🔥</span> Popular 3D Experiences
+            </h2>
+            <span class="text-xs text-gray-400 font-medium">9 Playable Experiences</span>
+        </div>
+
+        <!-- Games Grid -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 pb-10">
+            <!-- Game 1: Mega Sky Obby (HARDER) -->
+            <div onclick="launchGame('obby')" class="game-card bg-[#1c1f28] rounded-2xl overflow-hidden border border-[#2d3140] cursor-pointer flex flex-col">
+                <div class="h-40 bg-gradient-to-br from-sky-500 via-blue-600 to-indigo-700 relative p-4 flex flex-col justify-between overflow-hidden">
+                    <div class="flex justify-between items-start z-10">
+                        <span class="px-2.5 py-0.5 rounded-md bg-black/40 backdrop-blur-sm text-[11px] font-bold text-sky-200">OBBY • HARD</span>
+                        <span class="px-2.5 py-0.5 rounded-md bg-white/90 text-[11px] font-bold text-slate-900">ROADBLOCKS</span>
+                    </div>
+                    <div class="absolute inset-0 flex items-center justify-center opacity-30 pointer-events-none">
+                        <div class="w-16 h-4 bg-white rounded transform -rotate-12 translate-y-4"></div>
+                        <div class="w-16 h-4 bg-rose-400 rounded transform -rotate-12 -translate-y-2 translate-x-4"></div>
+                        <div class="w-16 h-4 bg-emerald-300 rounded transform -rotate-12 -translate-y-8 translate-x-8"></div>
+                    </div>
+                    <div class="z-10">
+                        <div class="text-xs font-bold text-white/90 drop-shadow">Narrow Beams • Fast Spinners</div>
+                    </div>
+                </div>
+                <div class="p-4 flex-1 flex flex-col justify-between">
+                    <div>
+                        <h3 class="font-bold text-base text-white mb-1 truncate">Mega Sky Obby 3D</h3>
+                        <p class="text-xs text-gray-400 line-clamp-2 mb-3">Upgraded hard mode! Narrow beams, double fast lava bars, and +800 R$ trophy reward!</p>
+                    </div>
+                    <div class="flex items-center justify-between pt-2 border-t border-white/5 text-xs text-gray-400">
+                        <span class="flex items-center gap-1 text-emerald-600 font-semibold">● Single-player</span>
+                        <span class="font-semibold text-white">Play →</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Game 2: Super Factory Tycoon (HARDER) -->
+            <div onclick="launchGame('tycoon')" class="game-card bg-[#1c1f28] rounded-2xl overflow-hidden border border-[#2d3140] cursor-pointer flex flex-col">
+                <div class="h-40 bg-gradient-to-br from-emerald-500 via-teal-600 to-cyan-800 relative p-4 flex flex-col justify-between overflow-hidden">
+                    <div class="flex justify-between items-start z-10">
+                        <span class="px-2.5 py-0.5 rounded-md bg-black/40 backdrop-blur-sm text-[11px] font-bold text-emerald-200">TYCOON • HARD</span>
+                        <span class="px-2.5 py-0.5 rounded-md bg-white/90 text-[11px] font-bold text-slate-900">ROADBLOCKS</span>
+                    </div>
+                    <div class="absolute inset-0 flex items-center justify-center opacity-25 pointer-events-none font-brand text-6xl font-black text-white">
+                        $$$
+                    </div>
+                    <div class="z-10">
+                        <div class="text-xs font-bold text-white/90 drop-shadow">Hard Economy • Mega Reactor</div>
+                    </div>
+                </div>
+                <div class="p-4 flex-1 flex flex-col justify-between">
+                    <div>
+                        <h3 class="font-bold text-base text-white mb-1 truncate">Super Factory Tycoon</h3>
+                        <p class="text-xs text-gray-400 line-clamp-2 mb-3">Hardcore economy! Build droppers, overclock conveyors, and unlock the +1,000 R$ Mega Reactor.</p>
+                    </div>
+                    <div class="flex items-center justify-between pt-2 border-t border-white/5 text-xs text-gray-400">
+                        <span class="flex items-center gap-1 text-emerald-600 font-semibold">● Single-player</span>
+                        <span class="font-semibold text-white">Play →</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Game 3: Build a Boat for Treasure -->
+            <div onclick="launchGame('boat')" class="game-card bg-[#1c1f28] rounded-2xl overflow-hidden border border-[#2d3140] cursor-pointer flex flex-col">
+                <div class="h-40 bg-gradient-to-br from-cyan-500 via-blue-500 to-teal-700 relative p-4 flex flex-col justify-between overflow-hidden">
+                    <div class="flex justify-between items-start z-10">
+                        <span class="px-2.5 py-0.5 rounded-md bg-black/40 backdrop-blur-sm text-[11px] font-bold text-cyan-200">BUILD • ADVENTURE</span>
+                        <span class="px-2.5 py-0.5 rounded-md bg-white/90 text-[11px] font-bold text-slate-900">ROADBLOCKS</span>
+                    </div>
+                    <div class="absolute inset-0 flex items-center justify-center opacity-30 pointer-events-none font-brand text-6xl">
+                        ⛵💰
+                    </div>
+                    <div class="z-10">
+                        <div class="text-xs font-bold text-white/90 drop-shadow">Build • Launch • Reach Gold</div>
+                    </div>
+                </div>
+                <div class="p-4 flex-1 flex flex-col justify-between">
+                    <div>
+                        <h3 class="font-bold text-base text-white mb-1 truncate">Build a Boat 3D</h3>
+                        <p class="text-xs text-gray-400 line-clamp-2 mb-3">Place Wood, Steel & Gold blocks on your boat, launch down the river, dodge rocks & claim +600 R$!</p>
+                    </div>
+                    <div class="flex items-center justify-between pt-2 border-t border-white/5 text-xs text-gray-400">
+                        <span class="flex items-center gap-1 text-emerald-600 font-semibold">● Single-player</span>
+                        <span class="font-semibold text-white">Play →</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Game 4: Block Royale (Fortnite Copy) -->
+            <div onclick="launchGame('royale')" class="game-card bg-[#1c1f28] rounded-2xl overflow-hidden border border-[#2d3140] cursor-pointer flex flex-col">
+                <div class="h-40 bg-gradient-to-br from-purple-600 via-indigo-600 to-fuchsia-800 relative p-4 flex flex-col justify-between overflow-hidden">
+                    <div class="flex justify-between items-start z-10">
+                        <span class="px-2.5 py-0.5 rounded-md bg-black/40 backdrop-blur-sm text-[11px] font-bold text-purple-200">BATTLE ROYALE</span>
+                        <span class="px-2.5 py-0.5 rounded-md bg-white/90 text-[11px] font-bold text-slate-900">ROADBLOCKS</span>
+                    </div>
+                    <div class="absolute inset-0 flex items-center justify-center opacity-30 pointer-events-none font-brand text-6xl">
+                        🎯🛡️
+                    </div>
+                    <div class="z-10">
+                        <div class="text-xs font-bold text-white/90 drop-shadow">Shrinking Storm • Blaster</div>
+                    </div>
+                </div>
+                <div class="p-4 flex-1 flex flex-col justify-between">
+                    <div>
+                        <h3 class="font-bold text-base text-white mb-1 truncate">Block Royale 3D</h3>
+                        <p class="text-xs text-gray-400 line-clamp-2 mb-3">Outlast AI bots inside the shrinking neon storm! Fire your laser blaster for +750 R$ Victory!</p>
+                    </div>
+                    <div class="flex items-center justify-between pt-2 border-t border-white/5 text-xs text-gray-400">
+                        <span class="flex items-center gap-1 text-emerald-600 font-semibold">● Single-player</span>
+                        <span class="font-semibold text-white">Play →</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Game 5: GodBox Sandbox (WorldBox Copy) -->
+            <div onclick="launchGame('sandbox')" class="game-card bg-[#1c1f28] rounded-2xl overflow-hidden border border-[#2d3140] cursor-pointer flex flex-col">
+                <div class="h-40 bg-gradient-to-br from-lime-500 via-emerald-600 to-sky-700 relative p-4 flex flex-col justify-between overflow-hidden">
+                    <div class="flex justify-between items-start z-10">
+                        <span class="px-2.5 py-0.5 rounded-md bg-black/40 backdrop-blur-sm text-[11px] font-bold text-lime-200">SANDBOX • GOD</span>
+                        <span class="px-2.5 py-0.5 rounded-md bg-white/90 text-[11px] font-bold text-slate-900">ROADBLOCKS</span>
+                    </div>
+                    <div class="absolute inset-0 flex items-center justify-center opacity-30 pointer-events-none font-brand text-6xl">
+                        🌍☄️
+                    </div>
+                    <div class="z-10">
+                        <div class="text-xs font-bold text-white/90 drop-shadow">Create Life • Drop Meteors</div>
+                    </div>
+                </div>
+                <div class="p-4 flex-1 flex flex-col justify-between">
+                    <div>
+                        <h3 class="font-bold text-base text-white mb-1 truncate">GodBox Sandbox</h3>
+                        <p class="text-xs text-gray-400 line-clamp-2 mb-3">Shape a 3D island, plant forests, spawn wandering villagers for Roadbux, or rain meteors!</p>
+                    </div>
+                    <div class="flex items-center justify-between pt-2 border-t border-white/5 text-xs text-gray-400">
+                        <span class="flex items-center gap-1 text-emerald-600 font-semibold">● Single-player</span>
+                        <span class="font-semibold text-white">Play →</span>
+                    </div>
+                </div>
+            </div>
+
+
+
+            <!-- Game 6: Roadblocks City Drive -->
+            <div onclick="launchGame('racing')" class="game-card bg-white rounded-xl overflow-hidden border border-[#d8dadd] cursor-pointer flex flex-col">
+                <div class="h-40 bg-gradient-to-br from-cyan-400 via-blue-500 to-indigo-700 relative p-4 flex flex-col justify-between overflow-hidden">
+                    <div class="flex justify-between items-start z-10"><span class="px-2.5 py-0.5 rounded-md bg-black/40 text-[11px] font-bold text-white">RACING • DRIVING</span><span class="px-2.5 py-0.5 rounded-md bg-white/90 text-[11px] font-bold text-slate-900">NEW</span></div>
+                    <div class="absolute inset-0 flex items-center justify-center opacity-90 pointer-events-none text-6xl">🏎️</div>
+                    <div class="z-10 text-xs font-bold text-white drop-shadow">Drive • Drift • Beat the clock</div>
+                </div>
+                <div class="p-4 flex-1 flex flex-col justify-between"><div><h3 class="font-bold text-base text-[#191919] mb-1">Roadblocks City Drive</h3><p class="text-xs text-[#60646c] mb-3">Take the wheel, weave through traffic cones, hit checkpoints, and race for the finish.</p></div><div class="flex items-center justify-between pt-2 border-t border-[#e5e7eb] text-xs text-[#60646c]"><span class="font-semibold text-emerald-600">● Single-player</span><span class="font-semibold text-[#191919]">Play →</span></div></div>
+            </div>
+
+            <!-- Game 7: Block City Explorer -->
+            <div onclick="launchGame('city')" class="game-card bg-white rounded-xl overflow-hidden border border-[#d8dadd] cursor-pointer flex flex-col">
+                <div class="h-40 bg-gradient-to-br from-emerald-400 via-teal-500 to-sky-700 relative p-4 flex flex-col justify-between overflow-hidden">
+                    <div class="flex justify-between items-start z-10"><span class="px-2.5 py-0.5 rounded-md bg-black/40 text-[11px] font-bold text-white">ROLEPLAY • EXPLORATION</span><span class="px-2.5 py-0.5 rounded-md bg-white/90 text-[11px] font-bold text-slate-900">NEW</span></div>
+                    <div class="absolute inset-0 flex items-center justify-center opacity-90 pointer-events-none text-6xl">🏙️</div>
+                    <div class="z-10 text-xs font-bold text-white drop-shadow">Explore • Collect • Discover</div>
+                </div>
+                <div class="p-4 flex-1 flex flex-col justify-between"><div><h3 class="font-bold text-base text-[#191919] mb-1">Block City Explorer</h3><p class="text-xs text-[#60646c] mb-3">Explore a colorful block-built town, find hidden coins, and discover its landmarks.</p></div><div class="flex items-center justify-between pt-2 border-t border-[#e5e7eb] text-xs text-[#60646c]"><span class="font-semibold text-emerald-600">● Single-player</span><span class="font-semibold text-[#191919]">Play →</span></div></div>
+            </div>
+
+
+            <!-- Game 8: Color Dash -->
+            <div onclick="launchGame('colordash')" class="game-card bg-white rounded-xl overflow-hidden border border-[#d8dadd] cursor-pointer flex flex-col">
+                <div class="h-40 bg-gradient-to-br from-fuchsia-500 via-purple-500 to-indigo-700 relative p-4 flex flex-col justify-between overflow-hidden"><div class="flex justify-between items-start z-10"><span class="px-2.5 py-0.5 rounded-md bg-black/40 text-[11px] font-bold text-white">PARKOUR • SPEEDRUN</span><span class="px-2.5 py-0.5 rounded-md bg-white/90 text-[11px] font-bold text-slate-900">NEW</span></div><div class="absolute inset-0 flex items-center justify-center text-6xl">🌈</div><div class="z-10 text-xs font-bold text-white drop-shadow">Jump • Balance • Finish</div></div>
+                <div class="p-4 flex-1 flex flex-col justify-between"><div><h3 class="font-bold text-base text-[#191919] mb-1">Color Dash</h3><p class="text-xs text-[#60646c] mb-3">Cross a floating rainbow course with narrow platforms, tricky jumps, and a finish reward.</p></div><div class="flex items-center justify-between pt-2 border-t border-[#e5e7eb] text-xs text-[#60646c]"><span class="font-semibold text-emerald-600">● Single-player</span><span class="font-semibold text-[#191919]">Play →</span></div></div>
+            </div>
+            <!-- Game 9: Pet Park -->
+            <div onclick="launchGame('pets')" class="game-card bg-white rounded-xl overflow-hidden border border-[#d8dadd] cursor-pointer flex flex-col">
+                <div class="h-40 bg-gradient-to-br from-amber-300 via-orange-400 to-rose-500 relative p-4 flex flex-col justify-between overflow-hidden"><div class="flex justify-between items-start z-10"><span class="px-2.5 py-0.5 rounded-md bg-black/40 text-[11px] font-bold text-white">COLLECTION • PETS</span><span class="px-2.5 py-0.5 rounded-md bg-white/90 text-[11px] font-bold text-slate-900">NEW</span></div><div class="absolute inset-0 flex items-center justify-center text-6xl">🐾</div><div class="z-10 text-xs font-bold text-white drop-shadow">Explore • Collect • Companion</div></div>
+                <div class="p-4 flex-1 flex flex-col justify-between"><div><h3 class="font-bold text-base text-[#191919] mb-1">Pet Park</h3><p class="text-xs text-[#60646c] mb-3">Explore a sunny park with three little companions and collect glowing gems around the paths.</p></div><div class="flex items-center justify-between pt-2 border-t border-[#e5e7eb] text-xs text-[#60646c]"><span class="font-semibold text-emerald-600">● Single-player</span><span class="font-semibold text-[#191919]">Play →</span></div></div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 2: 3D AVATAR CUSTOMIZER & ROADBUX ACCESSORY SHOP                 -->
+    <!-- ===================================================================== -->
+    <section id="avatarView" class="hidden flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6">
+        <div class="flex flex-col lg:flex-row gap-6 items-stretch">
+            <!-- Left: Live 3D Avatar Preview Box -->
+            <div class="w-full lg:w-5/12 bg-[#191b22] rounded-2xl border border-[#2d3140] p-4 flex flex-col">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-bold uppercase tracking-wider text-sky-400">Live 3D Avatar</span>
+                    <span class="text-xs text-gray-400">Drag to rotate</span>
+                </div>
+                <div class="relative flex-1 min-h-[320px] sm:min-h-[380px] rounded-xl overflow-hidden bg-gradient-to-b from-[#1e293b] to-[#0f172a] border border-white/5">
+                    <canvas id="avatarCanvas"></canvas>
+                </div>
+                <!-- Username Editor -->
+                <div class="mt-4 flex gap-2">
+                    <input id="usernameInput" type="text" maxlength="16" value="Guest_9042" placeholder="Enter Display Name" class="flex-1 bg-[#252936] border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-sky-500">
+                    <button onclick="saveUsername()" class="rb-btn px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-black font-bold text-sm cursor-pointer">
+                        Save
+                    </button>
+                </div>
+            </div>
+
+            <!-- Right: Wardrobe & Roadbux Shop -->
+            <div class="w-full lg:w-7/12 bg-[#191b22] rounded-2xl border border-[#2d3140] p-6 flex flex-col justify-between gap-5">
+                <div>
+                    <h2 class="font-brand text-2xl font-bold text-white mb-1">Avatar Editor & Roadbux Shop</h2>
+                    <p class="text-xs text-gray-400 mb-4">Spend your Roadbux on 3D accessories—they equip automatically in every game!</p>
+
+                    <!-- Accessory Shop -->
+                    <div class="mb-5">
+                        <div class="flex items-center justify-between mb-2">
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-gray-400">3D Accessories (Buy & Equip)</h3>
+                            <span class="text-xs font-bold text-amber-300">Earn R$ by playing games!</span>
+                        </div>
+                        <div id="hatOptions" class="grid grid-cols-2 sm:grid-cols-5 gap-2"></div>
+                    </div>
+
+                    <!-- Skin Tone -->
+                    <div class="mb-4">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-gray-400 mb-2">Head & Arms (Skin Tone)</h3>
+                        <div id="skinColors" class="flex flex-wrap gap-2.5"></div>
+                    </div>
+
+                    <!-- Torso / Shirt Color -->
+                    <div class="mb-4">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-gray-400 mb-2">Torso (Shirt Color)</h3>
+                        <div id="torsoColors" class="flex flex-wrap gap-2.5"></div>
+                    </div>
+
+                    <!-- Legs / Pants Color -->
+                    <div>
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-gray-400 mb-2">Legs (Pants Color)</h3>
+                        <div id="legsColors" class="flex flex-wrap gap-2.5"></div>
+                    </div>
+                </div>
+
+                <div class="pt-3 border-t border-white/10 flex justify-between items-center">
+                    <span class="text-xs text-emerald-400 font-semibold">✓ Changes auto-save to all 6 games</span>
+                    <button onclick="switchTab('discover')" class="rb-btn px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-sm cursor-pointer">
+                        Done & Play →
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 3: FULLSCREEN 3D GAME ENGINE VIEWPORT                            -->
+    <!-- ===================================================================== -->
+    <div id="gameViewport" class="hidden fixed inset-0 z-50 bg-black flex flex-col">
+        <!-- Top In-Game Roblox-Style Overlay HUD -->
+        <div class="pointer-events-none fixed top-0 left-0 right-0 z-20 p-3 sm:p-4 flex items-start justify-between">
+            <!-- Left: Menu Button & Game Title -->
+            <div class="pointer-events-auto flex items-center gap-2.5">
+                <button onclick="togglePauseMenu()" class="rb-btn w-10 h-10 rounded-xl bg-[#191b22]/90 hover:bg-[#252834] border border-white/15 backdrop-blur-md flex items-center justify-center shadow-lg cursor-pointer" title="Roadblocks Menu">
+                    <div class="w-4 h-4 bg-white rounded-sm transform rotate-12 flex items-center justify-center">
+                        <div class="w-1.5 h-1.5 bg-[#191b22]"></div>
+                    </div>
+                </button>
+                <div class="bg-[#191b22]/85 border border-white/10 backdrop-blur-md px-3.5 py-1.5 rounded-xl shadow-lg">
+                    <div id="hudGameTitle" class="font-brand text-sm sm:text-base font-bold text-white leading-tight">Mega Sky Obby</div>
+                    <div id="hudSubStatus" class="text-[11px] text-sky-300 font-medium">Stage 1 / 12</div>
+                </div>
+            </div>
+
+            <!-- Right: In-Game Stats & Roadbux -->
+            <div class="pointer-events-auto flex items-center gap-2">
+                <div class="bg-[#191b22]/85 border border-white/10 backdrop-blur-md px-3 py-1.5 rounded-xl text-right shadow-lg">
+                    <div id="hudStat1Label" class="text-[10px] uppercase tracking-wider text-gray-400">Cash</div>
+                    <div id="hudStat1Value" class="text-xs sm:text-sm font-bold text-emerald-400">$0</div>
+                </div>
+                <div class="hidden sm:block bg-[#191b22]/85 border border-white/10 backdrop-blur-md px-3 py-1.5 rounded-xl text-right shadow-lg">
+                    <div id="hudStat2Label" class="text-[10px] uppercase tracking-wider text-gray-400">Status</div>
+                    <div id="hudStat2Value" class="text-xs sm:text-sm font-bold text-sky-300">Active</div>
+                </div>
+                <div class="bg-[#191b22]/85 border border-amber-500/30 backdrop-blur-md px-3 py-1.5 rounded-xl text-right shadow-lg">
+                    <div class="text-[10px] uppercase tracking-wider text-amber-300/80">Roadbux</div>
+                    <div id="hudRoadbux" class="text-xs sm:text-sm font-bold text-amber-300">2,500</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Toast Notification Banner -->
+        <div id="gameToast" class="pointer-events-none fixed top-20 left-1/2 -translate-x-1/2 z-30 opacity-0 transition-opacity duration-300">
+            <div id="gameToastText" class="bg-[#191b22]/95 border border-sky-400/50 text-white px-4 py-2 rounded-full text-xs sm:text-sm font-bold shadow-2xl">
+                Checkpoint Reached! +50 Roadbux
+            </div>
+        </div>
+
+        <!-- 3D WebGL Canvas -->
+        <div id="canvasContainer" class="w-full h-full relative">
+            <canvas id="gameCanvas"></canvas>
+        </div>
+
+        <!-- Contextual In-Game Action Toolbar (Boat / Royale / Sandbox) -->
+        <div id="gameToolbar" class="hidden fixed bottom-24 md:bottom-5 left-1/2 -translate-x-1/2 z-20 flex flex-wrap justify-center gap-2 bg-[#191b22]/90 border border-white/15 backdrop-blur-md p-2 rounded-2xl shadow-2xl max-w-[95vw]"></div>
+
+        <!-- World Prompt Banner (Tycoon Upgrade Costs / Interactions) -->
+        <div id="worldPromptBanner" class="hidden pointer-events-none fixed bottom-36 md:bottom-20 left-1/2 -translate-x-1/2 z-20 bg-[#111216]/90 border border-amber-400/50 text-amber-200 px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold shadow-xl"></div>
+
+        <!-- Desktop Controls Hint -->
+        <div class="hidden md:flex pointer-events-none fixed bottom-4 left-4 z-10 bg-black/55 backdrop-blur-sm border border-white/10 px-3.5 py-2 rounded-xl text-xs text-gray-300 gap-4">
+            <span><b>WASD / Arrows</b> Move</span>
+            <span><b>Space</b> Jump</span>
+            <span><b>F / Click</b> Action</span>
+            <span><b>Drag Mouse</b> Orbit Camera</span>
+        </div>
+
+        <!-- Mobile Touch Controls (Virtual Joystick + Jump Button) -->
+        <div id="mobileControls" class="md:hidden pointer-events-none fixed inset-x-0 bottom-0 z-20 p-5 flex items-end justify-between">
+            <div id="joystickZone" class="pointer-events-auto w-28 h-28 rounded-full bg-white/10 border border-white/20 backdrop-blur-sm relative flex items-center justify-center">
+                <div id="joystickKnob" class="w-11 h-11 rounded-full bg-white/70 shadow-lg pointer-events-none"></div>
+            </div>
+            <button id="mobileJumpBtn" class="pointer-events-auto w-16 h-16 rounded-full bg-emerald-500/80 active:bg-emerald-400 border-2 border-white/40 backdrop-blur-sm flex items-center justify-center text-white font-black text-xs tracking-wider shadow-xl">
+                JUMP
+            </button>
+        </div>
+
+        <!-- Pause / ESC Menu Modal -->
+        <div id="pauseModal" class="hidden fixed inset-0 z-40 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+            <div class="bg-[#1c1f28] border border-[#323748] rounded-2xl max-w-sm w-full p-6 shadow-2xl text-center">
+                <div class="w-12 h-12 mx-auto mb-3 rounded-xl bg-sky-500/20 text-sky-400 flex items-center justify-center font-brand text-2xl font-bold">
+                    R
+                </div>
+                <h3 id="pauseGameTitle" class="font-brand text-2xl font-bold text-white mb-1">Game Paused</h3>
+                <p class="text-xs text-gray-400 mb-6">Roadblocks 3D Engine</p>
+
+                <div class="flex flex-col gap-2.5">
+                    <button onclick="togglePauseMenu()" class="rb-btn w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-sm cursor-pointer">
+                        Resume Game
+                    </button>
+                    <button onclick="respawnPlayer(); togglePauseMenu();" class="rb-btn w-full py-3 rounded-xl bg-[#2a2f3d] hover:bg-[#353b4d] text-white font-semibold text-sm cursor-pointer">
+                        Reset Character (Respawn)
+                    </button>
+                    <button onclick="leaveGame()" class="rb-btn w-full py-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-sm cursor-pointer">
+                        Leave Experience
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MAIN PLATFORM & 3D GAME ENGINE SCRIPT                                 -->
+    <!-- ===================================================================== -->
+    <script>
+        // ============================================================================
+        // 1. GLOBAL STATE & PERSISTENT STORAGE
+        // ============================================================================
+        const platformState = {
+            roadbux: 2500,
+            username: 'Guest_9042',
+            soundEnabled: true,
+            currentTab: 'discover',
+            activeGame: null,
+            isPaused: false,
+            ownedHats: ['none', 'tophat'],
+            avatar: {
+                skin: '#facc15',   // Classic Yellow
+                torso: '#2563eb',  // Classic Blue
+                legs: '#16a34a',   // Classic Green
+                hat: 'tophat'
+            }
+        };
+
+        const ACCESSORY_SHOP = [
+            { id: 'none', name: 'None', icon: '🚫', price: 0 },
+            { id: 'tophat', name: 'Top Hat', icon: '🎩', price: 0 },
+            { id: 'visor', name: 'Cyber Visor', icon: '🕶️', price: 400 },
+            { id: 'headphones', name: 'Headphones', icon: '🎧', price: 600 },
+            { id: 'wizard', name: 'Wizard Hat', icon: '🧙', price: 900 },
+            { id: 'ninja', name: 'Ninja Band', icon: '🥷', price: 1100 },
+            { id: 'crown', name: 'Gold Crown', icon: '👑', price: 1500 },
+            { id: 'halo', name: 'Angel Halo', icon: '😇', price: 2200 },
+            { id: 'jetpack', name: 'Jetpack', icon: '🚀', price: 3000 },
+            { id: 'wings', name: 'Neon Wings', icon: '🪽', price: 4500 }
+        ];
+
+        const COLOR_PALETTES = {
+            skin: ['#facc15', '#fde047', '#fed7aa', '#d97706', '#78350f', '#cbd5e1', '#38bdf8', '#a855f7'],
+            torso: ['#2563eb', '#dc2626', '#16a34a', '#9333ea', '#f97316', '#0f172a', '#ffffff', '#ec4899'],
+            legs: ['#16a34a', '#1e293b', '#334155', '#1d4ed8', '#7c2d12', '#475569', '#0f766e', '#ca8a04']
+        };
+
+        function loadSavedData() {
+            try {
+                const raw = localStorage.getItem('roadblocks_save_v2');
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (typeof parsed.roadbux === 'number') platformState.roadbux = parsed.roadbux;
+                    if (parsed.username) platformState.username = parsed.username;
+                    if (Array.isArray(parsed.ownedHats)) platformState.ownedHats = parsed.ownedHats;
+                    if (parsed.avatar) Object.assign(platformState.avatar, parsed.avatar);
+                }
+            } catch (e) {}
+            updateRoadbuxUI();
+            document.getElementById('navUsername').textContent = platformState.username;
+            document.getElementById('usernameInput').value = platformState.username;
+        }
+
+        function saveData() {
+            try {
+                localStorage.setItem('roadblocks_save_v2', JSON.stringify({
+                    roadbux: platformState.roadbux,
+                    username: platformState.username,
+                    ownedHats: platformState.ownedHats,
+                    avatar: platformState.avatar
+                }));
+            } catch (e) {}
+        }
+
+        // ============================================================================
+        // 2. SOUND ENGINE (TONE.JS SYNTHESIZER)
+        // ============================================================================
+        let synth = null;
+        function ensureAudio() {
+            if (!platformState.soundEnabled) return false;
+            try {
+                if (typeof Tone !== 'undefined') {
+                    if (Tone.context.state !== 'running') Tone.start();
+                    if (!synth) {
+                        synth = new Tone.PolySynth(Tone.Synth, {
+                            oscillator: { type: 'triangle' },
+                            envelope: { attack: 0.01, decay: 0.12, sustain: 0.05, release: 0.2 }
+                        }).toDestination();
+                        synth.volume.value = -12;
+                    }
+                    return true;
+                }
+            } catch (e) {}
+            return false;
+        }
+
+        function playSFX(type) {
+            if (!ensureAudio()) return;
+            try {
+                const now = Tone.now();
+                if (type === 'jump') {
+                    synth.triggerAttackRelease('C4', '16n', now);
+                    synth.triggerAttackRelease('G4', '16n', now + 0.05);
+                } else if (type === 'coin') {
+                    synth.triggerAttackRelease('B5', '16n', now);
+                    synth.triggerAttackRelease('E6', '8n', now + 0.06);
+                } else if (type === 'checkpoint') {
+                    synth.triggerAttackRelease(['C5', 'E5', 'G5'], '8n', now);
+                } else if (type === 'buy') {
+                    synth.triggerAttackRelease(['G4', 'B4', 'D5', 'G5'], '8n', now);
+                } else if (type === 'oof') {
+                    synth.triggerAttackRelease('G2', '8n', now);
+                    synth.triggerAttackRelease('D2', '4n', now + 0.08);
+                }
+            } catch (e) {}
+        }
+
+        function toggleSound() {
+            platformState.soundEnabled = !platformState.soundEnabled;
+            document.getElementById('soundIconOn').classList.toggle('hidden', !platformState.soundEnabled);
+            document.getElementById('soundIconOff').classList.toggle('hidden', platformState.soundEnabled);
+        }
+
+        // ============================================================================
+        // 3. UI & NAVIGATION HELPERS
+        // ============================================================================
+        function switchTab(tab) {
+            platformState.currentTab = tab;
+            const discover = document.getElementById('discoverView');
+            const avatar = document.getElementById('avatarView');
+            const btnDisc = document.getElementById('navDiscoverBtn');
+            const btnAvat = document.getElementById('navAvatarBtn');
+
+            if (tab === 'discover') {
+                discover.classList.remove('hidden');
+                avatar.classList.add('hidden');
+                btnDisc.className = 'px-3 py-1.5 rounded-lg text-sm font-semibold bg-white/10 text-white transition cursor-pointer';
+                btnAvat.className = 'px-3 py-1.5 rounded-lg text-sm font-semibold text-gray-400 hover:text-white hover:bg-white/5 transition cursor-pointer';
+            } else {
+                discover.classList.add('hidden');
+                avatar.classList.remove('hidden');
+                btnAvat.className = 'px-3 py-1.5 rounded-lg text-sm font-semibold bg-white/10 text-white transition cursor-pointer';
+                btnDisc.className = 'px-3 py-1.5 rounded-lg text-sm font-semibold text-gray-400 hover:text-white hover:bg-white/5 transition cursor-pointer';
+                renderAccessoryShop();
+                resizeAvatarCanvas();
+                rebuildPreviewAvatar();
+            }
+        }
+
+        function filterGames(query) {
+            const q = String(query || '').trim().toLowerCase();
+            document.querySelectorAll('#discoverView .game-card').forEach(card => {
+                card.classList.toggle('hidden', !!q && !card.innerText.toLowerCase().includes(q));
+            });
+        }
+
+        function updateRoadbuxUI() {
+            const formatted = platformState.roadbux.toLocaleString();
+            document.getElementById('roadbuxBalance').textContent = formatted;
+            document.getElementById('hudRoadbux').textContent = formatted;
+        }
+
+        function addRoadbux(amount) {
+            platformState.roadbux = Math.max(0, platformState.roadbux + amount);
+            updateRoadbuxUI();
+            saveData();
+        }
+
+        function saveUsername() {
+            const input = document.getElementById('usernameInput').value.trim();
+            if (input.length >= 2) {
+                platformState.username = input;
+                document.getElementById('navUsername').textContent = input;
+                saveData();
+                playSFX('coin');
+                showToast('Display Name Updated!');
+            }
+        }
+
+        let toastTimeout = null;
+        function showToast(msg, borderClass = 'border-sky-400/60') {
+            const toast = document.getElementById('gameToast');
+            const text = document.getElementById('gameToastText');
+            text.textContent = msg;
+            text.className = `bg-[#191b22]/95 border ${borderClass} text-white px-4 py-2 rounded-full text-xs sm:text-sm font-bold shadow-2xl`;
+            toast.classList.remove('opacity-0');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => toast.classList.add('opacity-0'), 2400);
+        }
+
+        // ============================================================================
+        // 4. 3D BLOCKY CHARACTER BUILDER (USED IN CUSTOMIZER & ALL 6 GAMES)
+        // ============================================================================
+        function createBlockyCharacter(config) {
+            const group = new THREE.Group();
+
+            const skinMat = new THREE.MeshLambertMaterial({ color: config.skin });
+            const torsoMat = new THREE.MeshLambertMaterial({ color: config.torso });
+            const legsMat = new THREE.MeshLambertMaterial({ color: config.legs });
+
+            // Torso
+            const torso = new THREE.Mesh(new THREE.BoxGeometry(2.0, 2.0, 1.0), torsoMat);
+            torso.position.y = 3.0;
+            torso.castShadow = true;
+            group.add(torso);
+
+            // Head
+            const head = new THREE.Mesh(new THREE.BoxGeometry(1.25, 1.25, 1.25), skinMat);
+            head.position.y = 4.75;
+            head.castShadow = true;
+            group.add(head);
+
+            // Classic Eyes & Smile on Front (+Z)
+            const eyeMat = new THREE.MeshBasicMaterial({ color: 0x111827 });
+            const leftEye = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.22, 0.05), eyeMat);
+            leftEye.position.set(-0.26, 4.88, 0.64);
+            const rightEye = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.22, 0.05), eyeMat);
+            rightEye.position.set(0.26, 4.88, 0.64);
+            const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.1, 0.05), eyeMat);
+            mouth.position.set(0, 4.48, 0.64);
+            group.add(leftEye, rightEye, mouth);
+
+            // Accessories
+            if (config.hat === 'tophat') {
+                const hatMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
+                const brim = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.05, 0.12, 16), hatMat);
+                brim.position.y = 5.42;
+                const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.68, 0.95, 16), hatMat);
+                cyl.position.y = 5.92;
+                const band = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 0.16, 16), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
+                band.position.y = 5.56;
+                group.add(brim, cyl, band);
+            } else if (config.hat === 'crown') {
+                const goldMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.7, roughness: 0.2 });
+                const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.65, 0.55, 8), goldMat);
+                crown.position.y = 5.62;
+                group.add(crown);
+            } else if (config.hat === 'visor') {
+                const visorMat = new THREE.MeshStandardMaterial({ color: 0x06b6d4, emissive: 0x0284c7, emissiveIntensity: 0.6 });
+                const visor = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.34, 1.32), visorMat);
+                visor.position.set(0, 4.9, 0.04);
+                group.add(visor);
+            } else if (config.hat === 'headphones') {
+                const hpMat = new THREE.MeshLambertMaterial({ color: 0xef4444 });
+                const band = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.18, 0.25), hpMat);
+                band.position.y = 5.45;
+                const earL = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.65, 0.65), hpMat);
+                earL.position.set(-0.72, 4.8, 0);
+                const earR = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.65, 0.65), hpMat);
+                earR.position.set(0.72, 4.8, 0);
+                group.add(band, earL, earR);
+            } else if (config.hat === 'wizard') {
+                const wizMat = new THREE.MeshLambertMaterial({ color: 0x6d28d9 });
+                const brim = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 0.1, 16), wizMat);
+                brim.position.y = 5.4;
+                const cone = new THREE.Mesh(new THREE.ConeGeometry(0.72, 1.6, 12), wizMat);
+                cone.position.y = 6.2;
+                group.add(brim, cone);
+            } else if (config.hat === 'ninja') {
+                const bandMat = new THREE.MeshLambertMaterial({ color: 0x0f172a });
+                const band = new THREE.Mesh(new THREE.BoxGeometry(1.32, 0.25, 1.32), bandMat);
+                band.position.y = 5.15;
+                const tail = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.15, 0.8), new THREE.MeshLambertMaterial({ color: 0xef4444 }));
+                tail.position.set(0.3, 5.15, -0.95);
+                group.add(band, tail);
+            } else if (config.hat === 'halo') {
+                const haloMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfacc15, emissiveIntensity: 0.9 });
+                const halo = new THREE.Mesh(new THREE.TorusGeometry(0.7, 0.08, 12, 24), haloMat);
+                halo.rotation.x = Math.PI / 2;
+                halo.position.y = 5.95;
+                group.add(halo);
+            } else if (config.hat === 'jetpack') {
+                const jpMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.6, roughness: 0.3 });
+                const jetL = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.35, 1.6, 12), jpMat);
+                jetL.position.set(-0.45, 3.1, -0.8);
+                const jetR = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.35, 1.6, 12), jpMat);
+                jetR.position.set(0.45, 3.1, -0.8);
+                const flameMat = new THREE.MeshBasicMaterial({ color: 0xf97316 });
+                const flL = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.6, 8), flameMat);
+                flL.rotation.x = Math.PI; flL.position.set(-0.45, 2.05, -0.8);
+                const flR = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.6, 8), flameMat);
+                flR.rotation.x = Math.PI; flR.position.set(0.45, 2.05, -0.8);
+                group.add(jetL, jetR, flL, flR);
+            } else if (config.hat === 'wings') {
+                const wMat = new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x06b6d4, emissiveIntensity: 0.7 });
+                const wingL = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.2, 0.12), wMat);
+                wingL.position.set(-1.5, 3.6, -0.75);
+                wingL.rotation.y = 0.3; wingL.rotation.z = 0.25;
+                const wingR = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.2, 0.12), wMat);
+                wingR.position.set(1.5, 3.6, -0.75);
+                wingR.rotation.y = -0.3; wingR.rotation.z = -0.25;
+                group.add(wingL, wingR);
+            }
+
+            // Pivoted Limbs for Walking Animation
+            const leftArmPivot = new THREE.Group();
+            leftArmPivot.position.set(-1.5, 3.9, 0);
+            const leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.9, 0.9), skinMat);
+            leftArm.position.y = -0.85;
+            leftArmPivot.add(leftArm);
+            group.add(leftArmPivot);
+
+            const rightArmPivot = new THREE.Group();
+            rightArmPivot.position.set(1.5, 3.9, 0);
+            const rightArm = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.9, 0.9), skinMat);
+            rightArm.position.y = -0.85;
+            rightArmPivot.add(rightArm);
+            group.add(rightArmPivot);
+
+            const leftLegPivot = new THREE.Group();
+            leftLegPivot.position.set(-0.5, 2.0, 0);
+            const leftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.95, 2.0, 0.95), legsMat);
+            leftLeg.position.y = -1.0;
+            leftLegPivot.add(leftLeg);
+            group.add(leftLegPivot);
+
+            const rightLegPivot = new THREE.Group();
+            rightLegPivot.position.set(0.5, 2.0, 0);
+            const rightLeg = new THREE.Mesh(new THREE.BoxGeometry(0.95, 2.0, 0.95), legsMat);
+            rightLeg.position.y = -1.0;
+            rightLegPivot.add(rightLeg);
+            group.add(rightLegPivot);
+
+            group.userData = { leftArmPivot, rightArmPivot, leftLegPivot, rightLegPivot };
+            return group;
+        }
+
+        // ============================================================================
+        // 5. AVATAR CUSTOMIZER & ROADBUX SHOP SETUP
+        // ============================================================================
+        let avScene, avCamera, avRenderer, avMesh;
+        let avRotY = 0.4, avDragging = false, avPrevX = 0;
+
+        function renderAccessoryShop() {
+            const container = document.getElementById('hatOptions');
+            if (!container) return;
+            container.innerHTML = '';
+            ACCESSORY_SHOP.forEach(item => {
+                const owned = platformState.ownedHats.includes(item.id);
+                const equipped = platformState.avatar.hat === item.id;
+                const btn = document.createElement('button');
+                btn.className = `p-2 rounded-xl bg-[#252936] border-2 ${equipped ? 'border-cyan-400' : 'border-transparent hover:border-gray-600'} text-center cursor-pointer transition flex flex-col items-center justify-between`;
+                btn.onclick = () => buyOrEquipHat(item);
+                btn.innerHTML = `
+                    <div class="text-lg mb-0.5">${item.icon}</div>
+                    <div class="text-[11px] font-bold text-white leading-tight">${item.name}</div>
+                    <div class="mt-1 text-[10px] font-bold ${equipped ? 'text-cyan-400' : owned ? 'text-emerald-400' : 'text-amber-300'}">
+                        ${equipped ? 'EQUIPPED' : owned ? 'OWNED' : `R$ ${item.price.toLocaleString()}`}
+                    </div>
+                `;
+                container.appendChild(btn);
+            });
+        }
+
+        function buyOrEquipHat(item) {
+            if (platformState.ownedHats.includes(item.id)) {
+                setAvatarPart('hat', item.id);
+                return;
+            }
+            if (platformState.roadbux >= item.price) {
+                addRoadbux(-item.price);
+                platformState.ownedHats.push(item.id);
+                playSFX('buy');
+                setAvatarPart('hat', item.id);
+                showToast(`Unlocked ${item.name}!`, 'border-amber-400');
+            } else {
+                playSFX('oof');
+                showToast(`Need R$ ${item.price.toLocaleString()}! Play games to earn more!`, 'border-rose-500');
+            }
+        }
+
+        function setAvatarPart(part, value) {
+            platformState.avatar[part] = value;
+            saveData();
+            playSFX('coin');
+            if (part === 'hat') renderAccessoryShop();
+            rebuildPreviewAvatar();
+        }
+
+        function initAvatarCustomizer() {
+            renderAccessoryShop();
+
+            ['skin', 'torso', 'legs'].forEach(part => {
+                const container = document.getElementById(`${part}Colors`);
+                COLOR_PALETTES[part].forEach(hex => {
+                    const btn = document.createElement('button');
+                    btn.className = 'w-9 h-9 rounded-xl border-2 border-white/20 hover:scale-110 transition cursor-pointer shadow-md';
+                    btn.style.backgroundColor = hex;
+                    btn.onclick = () => setAvatarPart(part, hex);
+                    container.appendChild(btn);
+                });
+            });
+
+            const canvas = document.getElementById('avatarCanvas');
+            avScene = new THREE.Scene();
+            avCamera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
+            avCamera.position.set(0, 3.6, 10.5);
+            avCamera.lookAt(0, 3.0, 0);
+
+            avRenderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+            avRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+            const hemi = new THREE.HemisphereLight(0xffffff, 0x334155, 1.1);
+            avScene.add(hemi);
+            const dir = new THREE.DirectionalLight(0xffffff, 0.85);
+            dir.position.set(5, 10, 7);
+            avScene.add(dir);
+
+            const ped = new THREE.Mesh(
+                new THREE.CylinderGeometry(2.4, 2.7, 0.4, 32),
+                new THREE.MeshLambertMaterial({ color: 0x334155 })
+            );
+            ped.position.y = -0.2;
+            avScene.add(ped);
+
+            rebuildPreviewAvatar();
+
+            canvas.addEventListener('mousedown', e => { avDragging = true; avPrevX = e.clientX; });
+            window.addEventListener('mouseup', () => { avDragging = false; });
+            window.addEventListener('mousemove', e => {
+                if (avDragging) {
+                    avRotY += (e.clientX - avPrevX) * 0.015;
+                    avPrevX = e.clientX;
+                }
+            });
+            canvas.addEventListener('touchstart', e => {
+                avDragging = true;
+                avPrevX = e.touches[0].clientX;
+            }, { passive: true });
+            canvas.addEventListener('touchmove', e => {
+                if (avDragging) {
+                    avRotY += (e.touches[0].clientX - avPrevX) * 0.018;
+                    avPrevX = e.touches[0].clientX;
+                }
+            }, { passive: true });
+            canvas.addEventListener('touchend', () => { avDragging = false; });
+        }
+
+        function rebuildPreviewAvatar() {
+            if (!avScene) return;
+            if (avMesh) avScene.remove(avMesh);
+            avMesh = createBlockyCharacter(platformState.avatar);
+            avScene.add(avMesh);
+        }
+
+        function resizeAvatarCanvas() {
+            const canvas = document.getElementById('avatarCanvas');
+            if (!canvas || !avRenderer) return;
+            const rect = canvas.parentElement.getBoundingClientRect();
+            if (rect.width > 0 && rect.height > 0) {
+                avRenderer.setSize(rect.width, rect.height, false);
+                avCamera.aspect = rect.width / rect.height;
+                avCamera.updateProjectionMatrix();
+            }
+        }
+
+        // ============================================================================
+        // 6. CORE 3D GAME ENGINE (THREE.JS + AABB PHYSICS + 7 EXPERIENCES)
+        // ============================================================================
+        let scene, camera, renderer, worldGroup, playerMesh;
+        let platforms = [];
+        let hazards = [];
+        let collectibles = [];
+        let tycoonButtons = [];
+        let tycoonBricks = [];
+        let gameData = {};
+
+        const player = {
+            pos: new THREE.Vector3(0, 3, 0),
+            vel: new THREE.Vector3(0, 0, 0),
+            spawn: new THREE.Vector3(0, 3, 0),
+            yaw: 0,
+            onGround: false,
+            walkTime: 0,
+            walkSpeed: 18,
+            jumpForce: 26,
+            radius: 0.9,
+            height: 5.2
+        };
+
+        const camOrbit = {
+            yaw: 0,
+            pitch: 0.38,
+            distance: 18,
+            dragging: false,
+            lastX: 0,
+            lastY: 0
+        };
+
+        const keys = {};
+        const joyInput = { x: 0, y: 0, active: false };
+
+        function init3DEngine() {
+            const canvas = document.getElementById('gameCanvas');
+            if (!canvas || typeof THREE === 'undefined') return;
+
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x38bdf8);
+            scene.fog = new THREE.FogExp2(0x38bdf8, 0.0025);
+
+            const width = Math.max(1, window.innerWidth);
+            const height = Math.max(1, window.innerHeight);
+
+            camera = new THREE.PerspectiveCamera(60, width / height, 0.5, 600);
+
+            renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'default' });
+            renderer.setSize(width, height, false);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+
+            const hemiLight = new THREE.HemisphereLight(0xffffff, 0x334155, 1.0);
+            scene.add(hemiLight);
+
+            const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
+            dirLight.position.set(50, 100, 40);
+            scene.add(dirLight);
+
+            worldGroup = new THREE.Group();
+            scene.add(worldGroup);
+
+            setupInputHandlers();
+        }
+
+        function clearWorld() {
+            if (!worldGroup) return;
+            while (worldGroup.children.length > 0) {
+                worldGroup.remove(worldGroup.children[0]);
+            }
+            if (playerMesh && scene) scene.remove(playerMesh);
+            platforms = [];
+            hazards = [];
+            collectibles = [];
+            tycoonButtons = [];
+            tycoonBricks = [];
+            gameData = {};
+            const promptEl = document.getElementById('worldPromptBanner');
+            if (promptEl) {
+                promptEl.classList.add('hidden');
+                promptEl.textContent = '';
+            }
+        }
+
+        function launchGame(gameId) {
+            if (!renderer || !scene || !camera) {
+                init3DEngine();
+            }
+            ensureAudio();
+            platformState.activeGame = gameId;
+            Object.keys(keys).forEach(k => keys[k] = false);
+            platformState.isPaused = false;
+            document.getElementById('pauseModal').classList.add('hidden');
+            document.getElementById('gameViewport').classList.remove('hidden');
+
+            // Force canvas dimensions to match viewport now that it is visible
+            requestAnimationFrame(() => {
+                onWindowResize();
+            });
+
+            clearWorld();
+
+            playerMesh = createBlockyCharacter(platformState.avatar);
+            scene.add(playerMesh);
+
+            player.walkSpeed = 18;
+            player.jumpForce = 26;
+            camOrbit.yaw = 0;
+            camOrbit.pitch = 0.38;
+            camOrbit.distance = 18;
+
+            const toolbar = document.getElementById('gameToolbar');
+            toolbar.classList.add('hidden');
+            toolbar.innerHTML = '';
+
+            if (gameId === 'obby') buildObbyWorld();
+            else if (gameId === 'tycoon') buildTycoonWorld();
+            else if (gameId === 'boat') buildBoatWorld();
+            else if (gameId === 'royale') buildRoyaleWorld();
+            else if (gameId === 'sandbox') buildSandboxWorld();
+            else if (gameId === 'racing') buildRacingWorld();
+            else if (gameId === 'city') buildCityWorld();
+            else if (gameId === 'colordash') buildColorDashWorld();
+            else if (gameId === 'pets') buildPetParkWorld();
+
+            respawnPlayer();
+            onWindowResize();
+            if (renderer && scene && camera) {
+                renderer.render(scene, camera);
+            }
+            playSFX('checkpoint');
+        }
+
+        function leaveGame() {
+            platformState.activeGame = null;
+            platformState.isPaused = false;
+            document.getElementById('pauseModal').classList.add('hidden');
+            document.getElementById('gameViewport').classList.add('hidden');
+            clearWorld();
+            if (playerMesh) playerMesh.visible = true;
+            updateRoadbuxUI();
+        }
+
+        function togglePauseMenu() {
+            if (!platformState.activeGame) return;
+            platformState.isPaused = !platformState.isPaused;
+            document.getElementById('pauseModal').classList.toggle('hidden', !platformState.isPaused);
+        }
+
+        function respawnPlayer() {
+            player.pos.copy(player.spawn);
+            player.vel.set(0, 0, 0);
+            player.onGround = false;
+            if (platformState.activeGame === 'boat' && gameData.boatGroup) {
+                gameData.sailing = false;
+                gameData.boatZ = 0;
+                gameData.boatX = 0;
+                gameData.boatGroup.position.set(0, 0.5, 0);
+                player.pos.set(0, 2.5, 0);
+            }
+        }
+
+        function addPlatform(x, y, z, w, h, d, color, opts = {}) {
+            const mesh = new THREE.Mesh(
+                new THREE.BoxGeometry(w, h, d),
+                new THREE.MeshLambertMaterial({ color })
+            );
+            mesh.position.set(x, y, z);
+            worldGroup.add(mesh);
+
+            const plat = {
+                mesh,
+                basePos: new THREE.Vector3(x, y, z),
+                delta: new THREE.Vector3(0, 0, 0),
+                w, h, d,
+                isLava: !!opts.isLava,
+                isBounce: !!opts.isBounce,
+                stageIndex: opts.stageIndex || null,
+                moveAxis: opts.moveAxis || null,
+                moveRange: opts.moveRange || 0,
+                moveSpeed: opts.moveSpeed || 2,
+                phase: opts.phase || 0
+            };
+            platforms.push(plat);
+            return plat;
+        }
+
+        function addSpinnerHazard(x, y, z, length, speed) {
+            const bar = new THREE.Mesh(
+                new THREE.BoxGeometry(length, 0.9, 0.9),
+                new THREE.MeshStandardMaterial({ color: 0xff2a55, emissive: 0x990022, emissiveIntensity: 0.6 })
+            );
+            bar.position.set(x, y, z);
+            worldGroup.add(bar);
+            hazards.push({ mesh: bar, rotSpeed: speed, length });
+        }
+
+        function setHudLabel(id, text) {
+            const el = document.getElementById(id);
+            if (el) el.textContent = text;
+        }
+
+        function buildObbyWorld() {
+            scene.background = new THREE.Color(0x38bdf8);
+            scene.fog = new THREE.FogExp2(0x38bdf8, 0.0022);
+
+            setHudLabel('hudGameTitle', 'Mega Sky Obby (Hard)');
+            setHudLabel('pauseGameTitle', 'Mega Sky Obby (Hard)');
+            setHudLabel('hudStat1Label', 'Stage');
+            setHudLabel('hudStat2Label', 'Deaths');
+
+            gameData = { stage: 1, maxStage: 18, deaths: 0, won: false };
+            updateHUD('1 / 18', '0');
+
+            // Stage 1: Spawn Island
+            addPlatform(0, 0, 0, 14, 2, 14, 0x22c55e, { stageIndex: 1 });
+            player.spawn.set(0, 2, 0);
+
+            // Stage 2: Tighter Stepping Stones
+            addPlatform(0, 1, -13, 3.6, 1.5, 3.6, 0xfacc15, { stageIndex: 2 });
+            addPlatform(0, 2, -23, 3.6, 1.5, 3.6, 0xf97316, { stageIndex: 2 });
+
+            // Stage 3: Checkpoint 1 + Fast Lava Spinner
+            addPlatform(0, 3, -35, 10, 2, 10, 0x3b82f6, { stageIndex: 3 });
+            addSpinnerHazard(0, 4.6, -35, 9.5, 0.065);
+
+            // Stage 4: Faster Moving Side-to-Side Bridges
+            addPlatform(0, 4, -49, 4.5, 1.5, 4.5, 0xa855f7, { moveAxis: 'x', moveRange: 8, moveSpeed: 3.1, stageIndex: 4 });
+            addPlatform(0, 5, -62, 4.5, 1.5, 4.5, 0xec4899, { moveAxis: 'x', moveRange: 8, moveSpeed: 3.5, phase: 2, stageIndex: 4 });
+
+            // Stage 5: Checkpoint 2 + Bounce Pad
+            addPlatform(0, 5, -75, 10, 2, 10, 0x06b6d4, { stageIndex: 5 });
+            addPlatform(0, 6.2, -78, 3.5, 0.5, 3.5, 0xfef08a, { isBounce: true });
+
+            // Stage 6: Narrower High Sky Beams
+            addPlatform(0, 14, -93, 2, 1.5, 14, 0xf43f5e, { stageIndex: 6 });
+            addPlatform(5.5, 15, -109, 2, 1.5, 14, 0xf43f5e, { stageIndex: 6 });
+
+            // Stage 7: Checkpoint 3 + Double Fast Spinners
+            addPlatform(0, 16, -125, 12, 2, 12, 0x10b981, { stageIndex: 7 });
+            addSpinnerHazard(-2.8, 17.6, -125, 6.5, 0.08);
+            addSpinnerHazard(2.8, 17.6, -125, 6.5, -0.08);
+
+            // Stages 8-11: Tight Ascending Spiral Stairs
+            const stairColors = [0xf59e0b, 0x8b5cf6, 0x0ea5e9, 0xec4899];
+            for (let i = 0; i < 8; i++) {
+                const angle = i * 0.6;
+                const sx = Math.sin(angle) * 9.5;
+                const sz = -139 - i * 7;
+                const sy = 17.5 + i * 1.8;
+                addPlatform(sx, sy, sz, 4.2, 1.5, 4.2, stairColors[i % 4], { stageIndex: 8 + Math.floor(i / 2) });
+            }
+
+            // Stage 12: Checkpoint 4 + Moving Sky Ledge
+            addPlatform(0, 32, -198, 11, 2, 11, 0x14b8a6, { stageIndex: 12 });
+            addPlatform(0, 33.5, -214, 4.2, 1.5, 4.2, 0x38bdf8, { moveAxis: 'x', moveRange: 9, moveSpeed: 3.6, stageIndex: 13 });
+
+            // Stage 14: Precision Hopping Tiles
+            addPlatform(-4, 35, -227, 3.4, 1.5, 3.4, 0xf97316, { stageIndex: 14 });
+            addPlatform(4, 36.5, -239, 3.4, 1.5, 3.4, 0xfacc15, { stageIndex: 14 });
+
+            // Stage 15: Checkpoint 5 + Twin Spinner Gauntlet
+            addPlatform(0, 38, -252, 12, 2, 12, 0x6366f1, { stageIndex: 15 });
+            addSpinnerHazard(-3.2, 39.6, -252, 6.2, 0.09);
+            addSpinnerHazard(3.2, 39.6, -252, 6.2, -0.09);
+
+            // Stage 16-17: High Climb to the Summit
+            addPlatform(-4.5, 40.5, -266, 3.8, 1.5, 3.8, 0xec4899, { stageIndex: 16 });
+            addPlatform(3.5, 42.5, -279, 3.8, 1.5, 3.8, 0x10b981, { stageIndex: 17 });
+            addPlatform(0, 44.5, -292, 4.5, 1.5, 4.5, 0xa855f7, { moveAxis: 'x', moveRange: 7.5, moveSpeed: 3.4, stageIndex: 17 });
+
+            // Stage 18: Grand Sky Summit Trophy
+            addPlatform(0, 46, -307, 18, 2, 18, 0xfbbf24, { stageIndex: 18 });
+            const trophy = new THREE.Mesh(
+                new THREE.OctahedronGeometry(2.4, 0),
+                new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xd97706, emissiveIntensity: 0.6 })
+            );
+            trophy.position.set(0, 50.2, -307);
+            worldGroup.add(trophy);
+            collectibles.push({ mesh: trophy, value: 1200, collected: false, type: 'trophy' });
+        }
+
+        // ============================================================================
+        // GAME 2: SUPER FACTORY TYCOON 3D (HARDER ECONOMY + VISIBLE COSTS)
+        // ============================================================================
+        function buildTycoonWorld() {
+            scene.background = new THREE.Color(0x0ea5e9);
+            scene.fog = new THREE.FogExp2(0x0ea5e9, 0.002);
+
+            setHudLabel('hudGameTitle', 'Super Factory Tycoon');
+            setHudLabel('pauseGameTitle', 'Super Factory Tycoon');
+            setHudLabel('hudStat1Label', 'Income');
+            setHudLabel('hudStat2Label', 'Factory Cash');
+
+            gameData = {
+                cash: 150,
+                incomePerSec: 0,
+                dropperTier: 0,
+                dropTimer: 0,
+                dropInterval: 1.55,
+                brickValue: 18
+            };
+            updateHUD('$0/s', '$150');
+
+            addPlatform(0, -1, 0, 140, 2, 140, 0x16a34a);
+            addPlatform(0, 0.1, 0, 38, 0.4, 44, 0x334155);
+            player.spawn.set(0, 2, 16);
+
+            // Conveyor Belt
+            addPlatform(0, 0.6, -4, 4.5, 0.6, 22, 0x0f172a);
+            for (let z = -12; z <= 4; z += 4) {
+                const stripe = new THREE.Mesh(
+                    new THREE.BoxGeometry(3.8, 0.65, 0.5),
+                    new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+                );
+                stripe.position.set(0, 0.65, z);
+                worldGroup.add(stripe);
+            }
+
+            // Cash Collector Furnace
+            const furnace = new THREE.Mesh(
+                new THREE.BoxGeometry(6, 4.5, 4),
+                new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x059669, emissiveIntensity: 0.4 })
+            );
+            furnace.position.set(0, 2.25, -16);
+            worldGroup.add(furnace);
+
+            createTycoonButton('dropper1', -6, 0.5, 4, 150, 'Buy Basic Dropper ($150)', 0x22c55e, () => {
+                buildDropperMesh(-3.2, 5, 4, 0x3b82f6);
+                gameData.dropperTier = 1;
+                gameData.brickValue = 28;
+                gameData.incomePerSec += 15;
+                showToast('Basic Dropper Purchased! Bricks dropping!');
+
+                createTycoonButton('dropper2', 6, 0.5, 4, 650, 'Dual Plasma Dropper ($650)', 0x06b6d4, () => {
+                    buildDropperMesh(3.2, 5.5, 1, 0xa855f7);
+                    gameData.dropperTier = 2;
+                    gameData.brickValue = 75;
+                    gameData.dropInterval = 0.9;
+                    gameData.incomePerSec += 70;
+                    showToast('Plasma Dropper Unlocked! +$70/sec!');
+
+                    createTycoonButton('walls', -12, 0.5, 10, 1500, 'Build Factory Walls ($1,500)', 0xf59e0b, () => {
+                        addPlatform(-18.5, 4.5, 0, 1, 9, 44, 0x94a3b8);
+                        addPlatform(18.5, 4.5, 0, 1, 9, 44, 0x94a3b8);
+                        addPlatform(0, 4.5, -21.5, 38, 9, 1, 0x94a3b8);
+                        gameData.incomePerSec += 150;
+                        showToast('Factory Walls Built! +$150/sec!');
+
+                        createTycoonButton('mega', 0, 0.5, 10, 4500, 'MEGA GOLD REACTOR ($4,500)', 0xfacc15, () => {
+                            const reactor = new THREE.Mesh(
+                                new THREE.TorusKnotGeometry(2.5, 0.7, 64, 8),
+                                new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xd97706, emissiveIntensity: 0.6 })
+                            );
+                            reactor.position.set(0, 7, -6);
+                            worldGroup.add(reactor);
+                            gameData.brickValue = 300;
+                            gameData.incomePerSec += 600;
+                            addRoadbux(1000);
+                            showToast('MEGA REACTOR COMPLETE! +1,000 Roadbux Bonus!', 'border-amber-400');
+                        });
+                    });
+                });
+            });
+
+            createTycoonButton('collect_boost', 10, 0.5, -12, 450, 'Overclock Conveyor ($450)', 0xec4899, () => {
+                gameData.dropInterval = Math.max(0.45, gameData.dropInterval * 0.65);
+                gameData.incomePerSec += 45;
+                showToast('Conveyor Overclocked! Faster production!');
+            });
+        }
+
+        function buildDropperMesh(x, y, z, color) {
+            const stand = new THREE.Mesh(new THREE.BoxGeometry(1.2, y, 1.2), new THREE.MeshLambertMaterial({ color: 0x475569 }));
+            stand.position.set(x, y / 2, z);
+            const spout = new THREE.Mesh(new THREE.BoxGeometry(4.5, 1.4, 2.2), new THREE.MeshLambertMaterial({ color }));
+            spout.position.set(x > 0 ? x - 1.8 : x + 1.8, y, z);
+            worldGroup.add(stand, spout);
+        }
+
+        function createTycoonButton(id, x, y, z, cost, label, color, onPurchase) {
+            const pad = new THREE.Mesh(
+                new THREE.CylinderGeometry(2.2, 2.4, 0.45, 24),
+                new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.4 })
+            );
+            pad.position.set(x, y, z);
+            worldGroup.add(pad);
+
+            // Floating cost beacon ring above button so cost is always visible in 3D
+            const ring = new THREE.Mesh(
+                new THREE.TorusGeometry(1.1, 0.14, 10, 24),
+                new THREE.MeshBasicMaterial({ color: 0xfef08a })
+            );
+            ring.rotation.x = Math.PI / 2;
+            ring.position.set(x, y + 1.8, z);
+            worldGroup.add(ring);
+
+            tycoonButtons.push({ id, mesh: pad, ring, x, z, cost, label, purchased: false, onPurchase, cooldown: 0 });
+        }
+
+        // ============================================================================
+        // GAME 3: BUILD A BOAT FOR TREASURE 3D (SOLID RIVER FLOOR + DECK)
+        // ============================================================================
+        function buildBoatWorld() {
+            scene.background = new THREE.Color(0x0ea5e9);
+            scene.fog = new THREE.FogExp2(0x0ea5e9, 0.0025);
+
+            setHudLabel('hudGameTitle', 'Build a Boat 3D');
+            setHudLabel('pauseGameTitle', 'Build a Boat 3D');
+            setHudLabel('hudStat1Label', 'Boat HP');
+            setHudLabel('hudStat2Label', 'Distance');
+
+            gameData = {
+                sailing: false,
+                boatHP: 100,
+                maxHP: 100,
+                boatZ: 0,
+                boatX: 0,
+                boatBlocks: [],
+                obstacles: []
+            };
+            updateHUD('100 HP', '0 / 180m');
+
+            // Solid river floor platform so players never fall through the floor
+            addPlatform(0, -1.2, -90, 54, 2.4, 270, 0x0284c7);
+
+            // Solid deck surface on top of the boat
+            addPlatform(0, 0.5, 0, 8, 0.6, 10, 0x92400e);
+
+            addPlatform(-35, 0, -90, 20, 6, 260, 0x22c55e);
+            addPlatform(35, 0, -90, 20, 6, 260, 0x22c55e);
+
+            const boatGroup = new THREE.Group();
+            boatGroup.position.set(0, 0.5, 0);
+            const deck = new THREE.Mesh(new THREE.BoxGeometry(8, 0.6, 10), new THREE.MeshLambertMaterial({ color: 0x92400e }));
+            boatGroup.add(deck);
+            worldGroup.add(boatGroup);
+            gameData.boatGroup = boatGroup;
+            player.spawn.set(0, 2.5, 0);
+
+            addPlatform(0, 0.5, -188, 30, 3, 24, 0xfde047);
+            const chest = new THREE.Mesh(
+                new THREE.BoxGeometry(5, 3.5, 3.5),
+                new THREE.MeshStandardMaterial({ color: 0xd97706, emissive: 0xb45309, emissiveIntensity: 0.4 })
+            );
+            chest.position.set(0, 3.5, -188);
+            worldGroup.add(chest);
+
+            for (let z = -35; z >= -165; z -= 16) {
+                for (let k = 0; k < 2; k++) {
+                    const ox = (Math.random() - 0.5) * 38;
+                    const rock = new THREE.Mesh(
+                        new THREE.DodecahedronGeometry(2.6, 0),
+                        new THREE.MeshLambertMaterial({ color: k === 0 ? 0x64748b : 0xef4444 })
+                    );
+                    rock.position.set(ox, 1.2, z + (Math.random() - 0.5) * 6);
+                    worldGroup.add(rock);
+                    gameData.obstacles.push({ mesh: rock, radius: 3.2 });
+                }
+            }
+
+            const toolbar = document.getElementById('gameToolbar');
+            toolbar.classList.remove('hidden');
+            toolbar.innerHTML = `
+                <button onclick="window.addBoatBlock('wood')" class="px-3 py-1.5 rounded-xl bg-amber-700 hover:bg-amber-600 text-xs font-bold text-white cursor-pointer">🪵 +Wood (+25 HP)</button>
+                <button onclick="window.addBoatBlock('steel')" class="px-3 py-1.5 rounded-xl bg-slate-600 hover:bg-slate-500 text-xs font-bold text-white cursor-pointer">🔩 +Steel (+60 HP)</button>
+                <button onclick="window.addBoatBlock('gold')" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-xs font-bold text-black cursor-pointer">🥇 +Gold (+120 HP)</button>
+                <button onclick="window.launchBoat()" class="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white cursor-pointer shadow-lg">⛵ LAUNCH!</button>
+            `;
+        }
+
+        window.addBoatBlock = function(type) {
+            if (!gameData || gameData.sailing) return;
+            const colors = { wood: 0xb45309, steel: 0x64748b, gold: 0xfacc15 };
+            const hpBoost = { wood: 25, steel: 60, gold: 120 };
+            if (gameData.boatBlocks.length >= 18) {
+                showToast('Max boat blocks reached! Hit LAUNCH!');
+                return;
+            }
+            const bx = (Math.random() - 0.5) * 6;
+            const bz = (Math.random() - 0.5) * 8;
+            const by = 1 + Math.floor(gameData.boatBlocks.length / 6) * 1.4;
+            const blk = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.4, 1.5), new THREE.MeshLambertMaterial({ color: colors[type] }));
+            blk.position.set(bx, by, bz);
+            gameData.boatGroup.add(blk);
+            gameData.boatBlocks.push(blk);
+            gameData.boatHP += hpBoost[type];
+            gameData.maxHP = gameData.boatHP;
+            playSFX('buy');
+            updateHUD(`${gameData.boatHP} HP`, 'Ready to Sail');
+        };
+
+        window.launchBoat = function() {
+            if (!gameData || gameData.sailing) return;
+            gameData.sailing = true;
+            playSFX('checkpoint');
+            showToast('Sailing! Use A/D or Left/Right to steer!');
+        };
+
+        // ============================================================================
+        // GAME 4: BLOCK ROYALE 3D (WEAPONS, HEALS, BUILDING & STORM)
+        // ============================================================================
+        function buildRoyaleWorld() {
+            scene.background = new THREE.Color(0x38bdf8);
+            scene.fog = new THREE.FogExp2(0x38bdf8, 0.0028);
+
+            setHudLabel('hudGameTitle', 'Block Royale 3D');
+            setHudLabel('pauseGameTitle', 'Block Royale 3D');
+            setHudLabel('hudStat1Label', 'Alive');
+            setHudLabel('hudStat2Label', 'HP / Shield');
+
+            gameData = {
+                hp: 100,
+                shield: 50,
+                weapon: 'rifle', // 'rifle', 'shotgun', 'sniper'
+                medkits: 2,
+                shields: 2,
+                mats: 120,
+                bots: [],
+                lasers: [],
+                builtWalls: [],
+                fireCooldown: 0,
+                stormRadius: 95,
+                kills: 0
+            };
+
+            addPlatform(0, -1, 0, 180, 2, 180, 0x22c55e);
+            player.spawn.set(0, 2, 0);
+
+            for (let i = 0; i < 14; i++) {
+                const bx = (Math.random() - 0.5) * 120;
+                const bz = (Math.random() - 0.5) * 120;
+                if (Math.hypot(bx, bz) < 12) continue;
+                addPlatform(bx, 2.5, bz, 8, 5, 2, i % 2 === 0 ? 0xb45309 : 0x64748b);
+            }
+
+            const stormRing = new THREE.Mesh(
+                new THREE.TorusGeometry(95, 1.5, 8, 64),
+                new THREE.MeshBasicMaterial({ color: 0xa855f7 })
+            );
+            stormRing.rotation.x = Math.PI / 2;
+            stormRing.position.y = 2.5;
+            worldGroup.add(stormRing);
+            gameData.stormRing = stormRing;
+
+            for (let i = 0; i < 8; i++) {
+                const bot = new THREE.Group();
+                const body = new THREE.Mesh(new THREE.BoxGeometry(2, 3, 1.2), new THREE.MeshLambertMaterial({ color: 0xef4444 }));
+                body.position.y = 2;
+                const head = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.3, 1.3), new THREE.MeshLambertMaterial({ color: 0xfacc15 }));
+                head.position.y = 4.2;
+                bot.add(body, head);
+                const angle = (i / 8) * Math.PI * 2;
+                bot.position.set(Math.cos(angle) * 45, 0.5, Math.sin(angle) * 45);
+                worldGroup.add(bot);
+                gameData.bots.push({ mesh: bot, hp: 75, dead: false });
+            }
+
+            updateHUD('9 Alive', '100 HP / 50 SHD');
+
+            const toolbar = document.getElementById('gameToolbar');
+            toolbar.classList.remove('hidden');
+            toolbar.innerHTML = `
+                <button onclick="window.selectRoyaleWeapon('rifle')" class="px-2.5 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-xs font-bold text-white cursor-pointer">🔫 AR</button>
+                <button onclick="window.selectRoyaleWeapon('shotgun')" class="px-2.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-xs font-bold text-white cursor-pointer">💥 Pump</button>
+                <button onclick="window.selectRoyaleWeapon('sniper')" class="px-2.5 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-xs font-bold text-white cursor-pointer">🎯 Sniper</button>
+                <button onclick="window.buildRoyaleWall()" class="px-2.5 py-1.5 rounded-xl bg-amber-800 hover:bg-amber-700 text-xs font-bold text-white cursor-pointer">🧱 Wall (10)</button>
+                <button onclick="window.buildRoyaleRamp()" class="px-2.5 py-1.5 rounded-xl bg-yellow-700 hover:bg-yellow-600 text-xs font-bold text-white cursor-pointer">📐 Ramp (10)</button>
+                <button onclick="window.useRoyaleHeal('medkit')" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white cursor-pointer">🩺 Medkit</button>
+                <button onclick="window.useRoyaleHeal('shield')" class="px-2.5 py-1.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-xs font-bold text-white cursor-pointer">🛡️ Shield</button>
+                <button onclick="window.fireRoyaleLaser()" class="px-3.5 py-1.5 rounded-xl bg-fuchsia-600 hover:bg-fuchsia-500 text-xs font-bold text-white cursor-pointer shadow-lg">FIRE (F)</button>
+            `;
+        }
+
+        window.selectRoyaleWeapon = function(wep) {
+            if (!gameData) return;
+            gameData.weapon = wep;
+            playSFX('coin');
+            const names = { rifle: 'Assault Rifle', shotgun: 'Pump Shotgun', sniper: 'Heavy Sniper' };
+            showToast(`Equipped ${names[wep]}!`);
+        };
+
+        window.buildRoyaleWall = function() {
+            if (platformState.activeGame !== 'royale' || platformState.isPaused || !gameData) return;
+            if (gameData.mats < 10) {
+                showToast('Not enough Build Mats (need 10)!', 'border-rose-500');
+                return;
+            }
+            gameData.mats -= 10;
+            const dist = 5.5;
+            const wx = player.pos.x + Math.sin(player.yaw) * dist;
+            const wz = player.pos.z + Math.cos(player.yaw) * dist;
+            const wallPlat = addPlatform(wx, player.pos.y + 3.0, wz, 7, 6, 1.2, 0xd97706);
+            wallPlat.mesh.rotation.y = player.yaw;
+            gameData.builtWalls.push(wallPlat.mesh);
+            playSFX('buy');
+            showToast(`Built Wood Wall! (${gameData.mats} Mats left)`);
+        };
+
+        window.buildRoyaleRamp = function() {
+            if (platformState.activeGame !== 'royale' || platformState.isPaused || !gameData) return;
+            if (gameData.mats < 10) {
+                showToast('Not enough Build Mats (need 10)!', 'border-rose-500');
+                return;
+            }
+            gameData.mats -= 10;
+            const dist = 6.0;
+            const rx = player.pos.x + Math.sin(player.yaw) * dist;
+            const rz = player.pos.z + Math.cos(player.yaw) * dist;
+            const rampPlat = addPlatform(rx, player.pos.y + 2.2, rz, 6.5, 1.0, 7.5, 0xf59e0b);
+            rampPlat.mesh.rotation.y = player.yaw;
+            rampPlat.mesh.rotation.x = -0.55;
+            gameData.builtWalls.push(rampPlat.mesh);
+            playSFX('buy');
+            showToast(`Built Ramp! (${gameData.mats} Mats left)`);
+        };
+
+        window.useRoyaleHeal = function(kind) {
+            if (platformState.activeGame !== 'royale' || platformState.isPaused || !gameData) return;
+            if (kind === 'medkit') {
+                if (gameData.medkits <= 0 || gameData.hp >= 100) {
+                    showToast(gameData.medkits <= 0 ? 'No Medkits left!' : 'HP is already full!');
+                    return;
+                }
+                gameData.medkits -= 1;
+                gameData.hp = Math.min(100, gameData.hp + 45);
+                playSFX('checkpoint');
+                showToast(`Used Medkit! HP: ${Math.floor(gameData.hp)} (${gameData.medkits} left)`);
+            } else if (kind === 'shield') {
+                if (gameData.shields <= 0 || gameData.shield >= 100) {
+                    showToast(gameData.shields <= 0 ? 'No Shield Potions left!' : 'Shield is already full!');
+                    return;
+                }
+                gameData.shields -= 1;
+                gameData.shield = Math.min(100, gameData.shield + 50);
+                playSFX('checkpoint');
+                showToast(`Used Shield Potion! Shield: ${Math.floor(gameData.shield)} (${gameData.shields} left)`);
+            }
+        };
+
+        window.fireRoyaleLaser = function() {
+            if (platformState.activeGame !== 'royale' || platformState.isPaused || !gameData) return;
+            if (gameData.fireCooldown > 0) return;
+
+            const wep = gameData.weapon || 'rifle';
+            const config = {
+                rifle: { dmg: 26, cd: 0.22, pellets: 1, spread: 0.02, speed: 75, color: 0x22d3ee, scale: [0.35, 0.35, 3.2] },
+                shotgun: { dmg: 22, cd: 0.65, pellets: 4, spread: 0.14, speed: 65, color: 0xfacc15, scale: [0.45, 0.45, 2.0] },
+                sniper: { dmg: 85, cd: 0.9, pellets: 1, spread: 0.0, speed: 115, color: 0xe879f9, scale: [0.3, 0.3, 5.5] }
+            }[wep];
+
+            gameData.fireCooldown = config.cd;
+            playSFX('jump');
+
+            for (let p = 0; p < config.pellets; p++) {
+                const yawOffset = (Math.random() - 0.5) * config.spread;
+                const shotYaw = player.yaw + yawOffset;
+                const beam = new THREE.Mesh(
+                    new THREE.BoxGeometry(config.scale[0], config.scale[1], config.scale[2]),
+                    new THREE.MeshBasicMaterial({ color: config.color })
+                );
+                beam.position.copy(player.pos).add(new THREE.Vector3(0, 3, 0));
+                beam.rotation.y = shotYaw;
+                const dir = new THREE.Vector3(Math.sin(shotYaw), 0, Math.cos(shotYaw));
+                worldGroup.add(beam);
+                gameData.lasers.push({ mesh: beam, dir, life: 1.4, dmg: config.dmg, speed: config.speed });
+            }
+        };
+
+        // ============================================================================
+        // GAME 5: GODBOX SANDBOX 3D (MORE OBJECTS + METEOR DESTRUCTION)
+        // ============================================================================
+        function buildSandboxWorld() {
+            scene.background = new THREE.Color(0x0ea5e9);
+            scene.fog = new THREE.FogExp2(0x0ea5e9, 0.002);
+
+            setHudLabel('hudGameTitle', 'GodBox Sandbox');
+            setHudLabel('pauseGameTitle', 'GodBox Sandbox');
+            setHudLabel('hudStat1Label', 'Tool');
+            setHudLabel('hudStat2Label', 'Entities');
+
+            gameData = {
+                tool: 'tree',
+                villagers: [],
+                destructibles: [],
+                trees: 0
+            };
+
+            addPlatform(0, -1, 0, 90, 2, 90, 0x22c55e);
+            player.spawn.set(0, 2, 0);
+            updateHUD('TREE', '0');
+
+            const toolbar = document.getElementById('gameToolbar');
+            toolbar.classList.remove('hidden');
+            toolbar.innerHTML = `
+                <button onclick="window.useSandboxTool('tree')" class="px-2.5 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-xs font-bold text-white cursor-pointer">🌲 Tree</button>
+                <button onclick="window.useSandboxTool('villager')" class="px-2.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-xs font-bold text-white cursor-pointer">🧑 Villager</button>
+                <button onclick="window.useSandboxTool('house')" class="px-2.5 py-1.5 rounded-xl bg-amber-700 hover:bg-amber-600 text-xs font-bold text-white cursor-pointer">🏠 House</button>
+                <button onclick="window.useSandboxTool('crystal')" class="px-2.5 py-1.5 rounded-xl bg-fuchsia-600 hover:bg-fuchsia-500 text-xs font-bold text-white cursor-pointer">💎 Crystal</button>
+                <button onclick="window.useSandboxTool('water')" class="px-2.5 py-1.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-xs font-bold text-white cursor-pointer">💧 Lake</button>
+                <button onclick="window.useSandboxTool('meteor')" class="px-3 py-1.5 rounded-xl bg-orange-600 hover:bg-orange-500 text-xs font-bold text-white cursor-pointer">☄️ Meteor</button>
+            `;
+        }
+
+        window.useSandboxTool = function(tool) {
+            if (platformState.activeGame !== 'sandbox' || !gameData) return;
+            gameData.tool = tool;
+            const px = player.pos.x + (Math.random() - 0.5) * 8;
+            const pz = player.pos.z + (Math.random() - 0.5) * 8;
+            if (tool === 'tree') {
+                const treeGroup = new THREE.Group();
+                const trunk = new THREE.Mesh(new THREE.BoxGeometry(0.9, 3, 0.9), new THREE.MeshLambertMaterial({ color: 0x78350f }));
+                trunk.position.set(px, 1.5, pz);
+                const leaves = new THREE.Mesh(new THREE.BoxGeometry(3.2, 3.2, 3.2), new THREE.MeshLambertMaterial({ color: 0x15803d }));
+                leaves.position.set(px, 4.2, pz);
+                treeGroup.add(trunk, leaves);
+                worldGroup.add(treeGroup);
+                gameData.destructibles.push({ mesh: treeGroup, x: px, z: pz, radius: 3.5, dead: false });
+                gameData.trees = (gameData.trees || 0) + 1;
+                playSFX('coin');
+                showToast('Planted a Forest Tree!');
+            } else if (tool === 'villager') {
+                const v = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2.2, 1.1), new THREE.MeshLambertMaterial({ color: 0x3b82f6 }));
+                v.position.set(px, 1.1, pz);
+                worldGroup.add(v);
+                if (!gameData.villagers) gameData.villagers = [];
+                gameData.villagers.push({ mesh: v, vx: (Math.random() - 0.5) * 6, vz: (Math.random() - 0.5) * 6, timer: 2, dead: false });
+                addRoadbux(5);
+                playSFX('buy');
+                showToast('Spawned Villager! +5 Roadbux');
+            } else if (tool === 'house') {
+                const houseGroup = new THREE.Group();
+                const walls = new THREE.Mesh(new THREE.BoxGeometry(4.5, 3.5, 4.5), new THREE.MeshLambertMaterial({ color: 0xf59e0b }));
+                walls.position.set(px, 1.75, pz);
+                const roof = new THREE.Mesh(new THREE.ConeGeometry(3.8, 2.4, 4), new THREE.MeshLambertMaterial({ color: 0xdc2626 }));
+                roof.position.set(px, 4.7, pz);
+                roof.rotation.y = Math.PI / 4;
+                houseGroup.add(walls, roof);
+                worldGroup.add(houseGroup);
+                gameData.destructibles.push({ mesh: houseGroup, x: px, z: pz, radius: 5.0, dead: false });
+                addRoadbux(10);
+                playSFX('buy');
+                showToast('Built Villager House! +10 Roadbux');
+            } else if (tool === 'crystal') {
+                const gem = new THREE.Mesh(
+                    new THREE.OctahedronGeometry(1.8, 0),
+                    new THREE.MeshStandardMaterial({ color: 0xe879f9, emissive: 0xc026d3, emissiveIntensity: 0.65 })
+                );
+                gem.position.set(px, 1.9, pz);
+                worldGroup.add(gem);
+                gameData.destructibles.push({ mesh: gem, x: px, z: pz, radius: 3.8, dead: false });
+                addRoadbux(15);
+                playSFX('coin');
+                showToast('Summoned Mana Crystal! +15 Roadbux');
+            } else if (tool === 'water') {
+                const pond = new THREE.Mesh(new THREE.BoxGeometry(8, 0.3, 8), new THREE.MeshLambertMaterial({ color: 0x06b6d4 }));
+                pond.position.set(px, 0.15, pz);
+                worldGroup.add(pond);
+                gameData.destructibles.push({ mesh: pond, x: px, z: pz, radius: 5.0, dead: false });
+                playSFX('jump');
+                showToast('Placed Water Pond!');
+            } else if (tool === 'meteor') {
+                const m = new THREE.Mesh(
+                    new THREE.DodecahedronGeometry(2.4, 0),
+                    new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0xdc2626, emissiveIntensity: 0.9 })
+                );
+                m.position.set(px, 32, pz);
+                worldGroup.add(m);
+                hazards.push({ mesh: m, fallSpeed: 28, isMeteor: true, blastRadius: 7.5 });
+                playSFX('oof');
+                showToast('METEOR INCOMING! Destroys nearby objects!', 'border-orange-500');
+            }
+            const villagerCount = gameData.villagers ? gameData.villagers.filter(v => !v.dead).length : 0;
+            const objCount = gameData.destructibles ? gameData.destructibles.filter(d => !d.dead).length : 0;
+            updateHUD(tool.toUpperCase(), `${villagerCount + objCount}`);
+        };
+
+        // ============================================================================
+        // GAME 6: ROADBLOCKS CITY DRIVE — original arcade driving experience
+        // ============================================================================
+        function buildRacingWorld() {
+            scene.background = new THREE.Color(0x91d5ff);
+            scene.fog = new THREE.Fog(0x91d5ff, 150, 520);
+            setHudLabel('hudGameTitle', 'Roadblocks City Drive');
+            setHudLabel('pauseGameTitle', 'Roadblocks City Drive');
+            setHudLabel('hudStat1Label', 'Speed');
+            setHudLabel('hudStat2Label', 'Distance');
+            gameData = { carSpeed: 0, carYaw: 0, distance: 0, checkpoint: 0, checkpoints: 0, finished: false, carWheels: [], carCones: [] };
+            updateHUD('0 km/h', '0 / 420m');
+
+            const ground = new THREE.Mesh(new THREE.BoxGeometry(220, 2, 620), new THREE.MeshLambertMaterial({ color: 0x55a85a }));
+            ground.position.set(0, -1.2, -205); worldGroup.add(ground);
+            const road = new THREE.Mesh(new THREE.BoxGeometry(34, 0.35, 560), new THREE.MeshStandardMaterial({ color: 0x343b46, roughness: 0.95 }));
+            road.position.set(0, 0, -210); worldGroup.add(road);
+            for (let z=55; z>=-475; z-=18) {
+                const dash = new THREE.Mesh(new THREE.BoxGeometry(0.45,0.08,8), new THREE.MeshBasicMaterial({color:0xf8fafc}));
+                dash.position.set(0,0.22,z); worldGroup.add(dash);
+            }
+            for (const x of [-17.2,17.2]) {
+                const rail = new THREE.Mesh(new THREE.BoxGeometry(0.65,1.2,560), new THREE.MeshLambertMaterial({color:0xe2e8f0}));
+                rail.position.set(x,0.8,-210); worldGroup.add(rail);
+            }
+            // Decorative roadside trees and simple block buildings
+            for (let i=0;i<34;i++) {
+                const z=35-i*16;
+                for (const side of [-1,1]) {
+                    const x=side*(25+Math.random()*16);
+                    const trunk=new THREE.Mesh(new THREE.BoxGeometry(1.2,4,1.2),new THREE.MeshLambertMaterial({color:0x8b5a2b}));
+                    trunk.position.set(x,2,z); worldGroup.add(trunk);
+                    const crown=new THREE.Mesh(new THREE.BoxGeometry(5,5,5),new THREE.MeshLambertMaterial({color:[0x22c55e,0x16a34a,0x4ade80][i%3]}));
+                    crown.position.set(x,6,z); worldGroup.add(crown);
+                    if(i%4===0){const b=new THREE.Mesh(new THREE.BoxGeometry(9,10+((i%3)*4),10),new THREE.MeshLambertMaterial({color:[0xfca5a5,0x93c5fd,0xfde68a][i%3]}));b.position.set(side*(39+Math.random()*5),5+((i%3)*2),z-4);worldGroup.add(b);}
+                }
+            }
+            // Cones and checkpoint gates
+            for(let i=0;i<12;i++){
+                const z=-35-i*30;
+                const cone=new THREE.Mesh(new THREE.ConeGeometry(1.1,2.8,8),new THREE.MeshLambertMaterial({color:0xf97316}));
+                cone.position.set((i%2?1:-1)*(7+(i%3)*2),1.5,z);worldGroup.add(cone);gameData.carCones.push({mesh:cone,hit:false});
+                if(i%3===2){const gate=new THREE.Mesh(new THREE.BoxGeometry(31,0.5,0.7),new THREE.MeshLambertMaterial({color:0x38bdf8}));gate.position.set(0,7,z-8);worldGroup.add(gate);gameData.checkpoints++;}
+            }
+            const finish=new THREE.Mesh(new THREE.BoxGeometry(34,0.5,2),new THREE.MeshBasicMaterial({color:0xfacc15}));finish.position.set(0,0.5,-455);worldGroup.add(finish);
+            // Build a low-poly blocky car
+            const car=new THREE.Group();
+            const body=new THREE.Mesh(new THREE.BoxGeometry(4.4,1.25,7),new THREE.MeshStandardMaterial({color:0xef4444,roughness:0.45}));body.position.y=1.55;car.add(body);
+            const hood=new THREE.Mesh(new THREE.BoxGeometry(4.1,0.65,2.1),new THREE.MeshLambertMaterial({color:0xdc2626}));hood.position.set(0,2.1,-2.05);car.add(hood);
+            const cabin=new THREE.Mesh(new THREE.BoxGeometry(3.15,1.35,3),new THREE.MeshStandardMaterial({color:0x93c5fd,metalness:0.1,roughness:0.25}));cabin.position.set(0,2.65,0.65);car.add(cabin);
+            const bumperMat=new THREE.MeshLambertMaterial({color:0x1f2937});
+            for(const z of [-3.55,3.55]){const bumper=new THREE.Mesh(new THREE.BoxGeometry(4.2,0.35,0.35),bumperMat);bumper.position.set(0,1.25,z);car.add(bumper);}
+            const wheelMat=new THREE.MeshLambertMaterial({color:0x111827});
+            for(const x of [-2.2,2.2])for(const z of [-2.25,2.25]){const w=new THREE.Mesh(new THREE.CylinderGeometry(0.85,0.85,0.55,12),wheelMat);w.rotation.z=Math.PI/2;w.position.set(x,0.95,z);car.add(w);gameData.carWheels.push(w);}
+            car.position.set(0,0,35);worldGroup.add(car);gameData.car=car;
+            player.spawn.set(0,1.5,35);player.pos.copy(player.spawn);player.vel.set(0,0,0);playerMesh.visible=false;
+            const toolbar=document.getElementById('gameToolbar');toolbar.classList.remove('hidden');toolbar.innerHTML='<div class="px-3 py-1.5 rounded-xl bg-slate-900/80 text-white text-xs font-bold">W / ↑ Accelerate · S / ↓ Brake · A/D or ←/→ Steer · SPACE Handbrake · Mobile: joystick</div>';
+            showToast('Race to the finish! Avoid the cones and stay on the road.');
+        }
+
+        // ============================================================================
+        // GAME 7: BLOCK CITY EXPLORER — free-roam collection world
+        // ============================================================================
+        function buildCityWorld() {
+            scene.background=new THREE.Color(0x9bdcff);scene.fog=new THREE.Fog(0x9bdcff,90,260);
+            setHudLabel('hudGameTitle','Block City Explorer');setHudLabel('pauseGameTitle','Block City Explorer');
+            setHudLabel('hudStat1Label','Coins');setHudLabel('hudStat2Label','Found');
+            gameData={cityCoins:0};updateHUD('0','0 / 15');
+            addPlatform(0,-1,0,150,2,150,0x65a765);
+            const roadMat=new THREE.MeshLambertMaterial({color:0x3f4652});
+            const road1=new THREE.Mesh(new THREE.BoxGeometry(150,0.25,18),roadMat);road1.position.set(0,0.1,0);worldGroup.add(road1);
+            const road2=new THREE.Mesh(new THREE.BoxGeometry(18,0.25,150),roadMat);road2.position.set(0,0.11,0);worldGroup.add(road2);
+            for(let i=0;i<24;i++){
+                const angle=(i/24)*Math.PI*2;const x=Math.cos(angle)*(28+(i%3)*10),z=Math.sin(angle)*(28+(i%3)*10);
+                const w=8+(i%3)*2,d=8+(i%2)*3,h=8+(i%5)*3;
+                const colors=[0xfca5a5,0x93c5fd,0xfde68a,0xc4b5fd,0x99f6e4];
+                const building=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshLambertMaterial({color:colors[i%colors.length]}));building.position.set(x,h/2,z);worldGroup.add(building);
+                const roof=new THREE.Mesh(new THREE.BoxGeometry(w+0.5,0.6,d+0.5),new THREE.MeshLambertMaterial({color:0x475569}));roof.position.set(x,h+0.3,z);worldGroup.add(roof);
+                if(i%3===0){const sign=new THREE.Mesh(new THREE.BoxGeometry(w*0.65,1.2,0.3),new THREE.MeshBasicMaterial({color:0xfacc15}));sign.position.set(x,h*0.65,z+d/2+0.2);worldGroup.add(sign);}
+            }
+            player.spawn.set(0,2,12);player.pos.copy(player.spawn);player.vel.set(0,0,0);
+            for(let i=0;i<15;i++){
+                const angle=i*2.399;const radius=12+(i%4)*13;
+                const coin=new THREE.Mesh(new THREE.TorusGeometry(0.9,0.28,8,16),new THREE.MeshStandardMaterial({color:0xfacc15,emissive:0x8a5a00,emissiveIntensity:0.5}));
+                coin.position.set(Math.cos(angle)*radius,2.3,Math.sin(angle)*radius);coin.rotation.x=Math.PI/2;worldGroup.add(coin);collectibles.push({mesh:coin,value:25,type:'citycoin',collected:false});
+            }
+            const fountain=new THREE.Mesh(new THREE.CylinderGeometry(7,8,1.2,24),new THREE.MeshLambertMaterial({color:0x38bdf8}));fountain.position.set(0,0.8,-22);worldGroup.add(fountain);
+            const statue=new THREE.Mesh(new THREE.BoxGeometry(2.5,8,2.5),new THREE.MeshLambertMaterial({color:0xf8fafc}));statue.position.set(0,5.2,-22);worldGroup.add(statue);
+            const toolbar=document.getElementById('gameToolbar');toolbar.classList.add('hidden');toolbar.innerHTML='';
+        }
+
+        // GAME 8: COLOR DASH — floating precision platform course
+        function buildColorDashWorld() {
+            scene.background=new THREE.Color(0x9b8cf5);scene.fog=new THREE.Fog(0x9b8cf5,80,250);
+            setHudLabel('hudGameTitle','Color Dash');setHudLabel('pauseGameTitle','Color Dash');setHudLabel('hudStat1Label','Course');setHudLabel('hudStat2Label','Reward');
+            gameData={};updateHUD('1 / 18','250 R$');
+            const palette=[0xef4444,0xf97316,0xfacc15,0x22c55e,0x06b6d4,0x3b82f6,0x8b5cf6,0xec4899];
+            addPlatform(0,0,8,15,2,15,0x475569);player.spawn.set(0,2,8);
+            for(let i=0;i<18;i++){
+                const x=Math.sin(i*0.82)*8;const z=-i*9;
+                const size=i%4===0?5.5: i%3===0?4.5:6;
+                addPlatform(x,Math.sin(i*0.55)*1.3+1,z,size,1.2,size,palette[i%palette.length],{moveAxis:i%5===3?'x':null,moveRange:2.2,moveSpeed:1.7,phase:i});
+                if(i%6===4)addSpinnerHazard(x,3,z-3,5,0.055);
+            }
+            const finish=new THREE.Mesh(new THREE.BoxGeometry(13,0.6,2),new THREE.MeshBasicMaterial({color:0xfacc15}));finish.position.set(Math.sin(17*0.82)*8,3,-165);worldGroup.add(finish);
+            const trophy=new THREE.Mesh(new THREE.OctahedronGeometry(2,0),new THREE.MeshStandardMaterial({color:0xfacc15,emissive:0x8a5a00,emissiveIntensity:0.7}));trophy.position.set(Math.sin(17*0.82)*8,6,-165);worldGroup.add(trophy);collectibles.push({mesh:trophy,value:250,type:'colorfinish',collected:false});
+            const toolbar=document.getElementById('gameToolbar');toolbar.classList.add('hidden');toolbar.innerHTML='';
+        }
+
+        // GAME 9: PET PARK — collectible garden with companion followers
+        function buildPetParkWorld() {
+            scene.background=new THREE.Color(0xa5dcff);scene.fog=new THREE.Fog(0xa5dcff,90,260);
+            setHudLabel('hudGameTitle','Pet Park');setHudLabel('pauseGameTitle','Pet Park');setHudLabel('hudStat1Label','Gems');setHudLabel('hudStat2Label','Collected');
+            gameData={petGems:0,pets:[]};updateHUD('0','0 / 18');
+            addPlatform(0,-1,0,130,2,130,0x72bd70);player.spawn.set(0,2,10);
+            const pathMat=new THREE.MeshLambertMaterial({color:0xd6c5a5});
+            const path1=new THREE.Mesh(new THREE.BoxGeometry(18,0.2,110),pathMat);path1.position.set(0,0.12,0);worldGroup.add(path1);
+            const path2=new THREE.Mesh(new THREE.BoxGeometry(100,0.2,18),pathMat);path2.position.set(0,0.13,-22);worldGroup.add(path2);
+            for(let i=0;i<22;i++){
+                const a=i*2.4,x=Math.cos(a)*(22+(i%4)*5),z=Math.sin(a)*(22+(i%4)*5);
+                const trunk=new THREE.Mesh(new THREE.BoxGeometry(1.3,4.5,1.3),new THREE.MeshLambertMaterial({color:0x8b5a2b}));trunk.position.set(x,2.2,z);worldGroup.add(trunk);
+                const top=new THREE.Mesh(new THREE.BoxGeometry(5.5,5.5,5.5),new THREE.MeshLambertMaterial({color:i%2?0x22c55e:0x4ade80}));top.position.set(x,6,z);worldGroup.add(top);
+            }
+            const petColors=[0xf59e0b,0x60a5fa,0xf472b6];
+            petColors.forEach((color,i)=>{const pet=new THREE.Group();const body=new THREE.Mesh(new THREE.BoxGeometry(1.8,1.4,1.8),new THREE.MeshLambertMaterial({color}));body.position.y=1;pet.add(body);const head=new THREE.Mesh(new THREE.BoxGeometry(1.25,1.15,1.2),new THREE.MeshLambertMaterial({color}));head.position.set(0,1.85,0.45);pet.add(head);const earMat=new THREE.MeshLambertMaterial({color:0x78350f});for(const side of [-1,1]){const ear=new THREE.Mesh(new THREE.BoxGeometry(0.35,0.65,0.35),earMat);ear.position.set(side*0.45,2.55,0.45);pet.add(ear);}worldGroup.add(pet);gameData.pets.push({mesh:pet,offset:i*2.1});});
+            for(let i=0;i<18;i++){const a=i*2.399,r=13+(i%4)*9;const gem=new THREE.Mesh(new THREE.OctahedronGeometry(1.05,0),new THREE.MeshStandardMaterial({color:0x67e8f9,emissive:0x0891b2,emissiveIntensity:0.55}));gem.position.set(Math.cos(a)*r,2.1,Math.sin(a)*r);worldGroup.add(gem);collectibles.push({mesh:gem,value:20,type:'petgem',collected:false});}
+            const fountain=new THREE.Mesh(new THREE.CylinderGeometry(6,7,1,24),new THREE.MeshLambertMaterial({color:0x38bdf8}));fountain.position.set(0,0.6,-24);worldGroup.add(fountain);
+            const toolbar=document.getElementById('gameToolbar');toolbar.classList.add('hidden');toolbar.innerHTML='';
+        }
+
+        function updateHUD(stat1, stat2) {
+            const subEl = document.getElementById('hudSubStatus');
+            const val1El = document.getElementById('hudStat1Value');
+            const val2El = document.getElementById('hudStat2Value');
+            const label1El = document.getElementById('hudStat1Label');
+            if (subEl && label1El) subEl.textContent = `${label1El.textContent}: ${stat1}`;
+            if (val1El) val1El.textContent = stat1;
+            if (val2El) val2El.textContent = stat2;
+        }
+
+        // ============================================================================
+        // 7. PHYSICS, COLLISIONS & GAME LOOP
+        // ============================================================================
+        function updateGameLogic(dt, elapsed) {
+            if (!platformState.activeGame || platformState.isPaused) return;
+
+            // Update Moving Platforms
+            platforms.forEach(p => {
+                if (p.moveAxis === 'x') {
+                    const prevX = p.mesh.position.x;
+                    p.mesh.position.x = p.basePos.x + Math.sin(elapsed * p.moveSpeed + p.phase) * p.moveRange;
+                    p.delta.set(p.mesh.position.x - prevX, 0, 0);
+                }
+            });
+
+            // Camera-Relative Movement Input
+            let forwardInput = 0;
+            let rightInput = 0;
+            if (keys['KeyW'] || keys['ArrowUp']) forwardInput += 1;
+            if (keys['KeyS'] || keys['ArrowDown']) forwardInput -= 1;
+            if (keys['KeyA'] || keys['ArrowLeft']) rightInput -= 1;
+            if (keys['KeyD'] || keys['ArrowRight']) rightInput += 1;
+
+            if (joyInput.active) {
+                forwardInput = -joyInput.y;
+                rightInput = joyInput.x;
+            }
+
+            const inputLen = Math.hypot(forwardInput, rightInput);
+            if (inputLen > 1) {
+                forwardInput /= inputLen;
+                rightInput /= inputLen;
+            }
+
+            const camForward = new THREE.Vector3(-Math.sin(camOrbit.yaw), 0, -Math.cos(camOrbit.yaw));
+            const camRight = new THREE.Vector3(Math.cos(camOrbit.yaw), 0, -Math.sin(camOrbit.yaw));
+
+            const moveDir = new THREE.Vector3()
+                .addScaledVector(camForward, forwardInput)
+                .addScaledVector(camRight, rightInput);
+
+            if (moveDir.lengthSq() > 0.001) {
+                moveDir.normalize();
+                player.vel.x = moveDir.x * player.walkSpeed;
+                player.vel.z = moveDir.z * player.walkSpeed;
+                const targetYaw = Math.atan2(moveDir.x, moveDir.z);
+                let diff = targetYaw - player.yaw;
+                while (diff > Math.PI) diff -= Math.PI * 2;
+                while (diff < -Math.PI) diff += Math.PI * 2;
+                player.yaw += diff * Math.min(1, dt * 14);
+            } else {
+                player.vel.x *= 0.8;
+                player.vel.z *= 0.8;
+            }
+
+            // Jump
+            if ((keys['Space']) && player.onGround) {
+                player.vel.y = player.jumpForce;
+                player.onGround = false;
+                playSFX('jump');
+            }
+
+            // Gravity
+            player.vel.y -= 62 * dt;
+
+            // Integrate Position & AABB Platform Collisions
+            if ((platformState.activeGame !== 'boat' || !gameData.sailing) && platformState.activeGame !== 'racing') {
+                player.pos.x += player.vel.x * dt;
+                player.pos.z += player.vel.z * dt;
+                const prevY = player.pos.y;
+                player.pos.y += player.vel.y * dt;
+                player.onGround = false;
+
+                for (let i = 0; i < platforms.length; i++) {
+                    const p = platforms[i];
+                    const px = p.mesh.position.x;
+                    const py = p.mesh.position.y;
+                    const pz = p.mesh.position.z;
+                    const halfW = p.w / 2 + player.radius * 0.7;
+                    const halfD = p.d / 2 + player.radius * 0.7;
+                    const topY = py + p.h / 2;
+                    const botY = py - p.h / 2;
+
+                    if (Math.abs(player.pos.x - px) < halfW && Math.abs(player.pos.z - pz) < halfD) {
+                        if (player.vel.y <= 0 && prevY >= topY - 0.35 && player.pos.y <= topY + 0.05) {
+                            player.pos.y = topY;
+                            player.vel.y = 0;
+                            player.onGround = true;
+                            player.pos.add(p.delta);
+
+                            if (p.isBounce) {
+                                player.vel.y = 44;
+                                player.onGround = false;
+                                playSFX('jump');
+                            }
+
+                            if (platformState.activeGame === 'obby' && p.stageIndex && p.stageIndex > gameData.stage) {
+                                gameData.stage = p.stageIndex;
+                                player.spawn.set(px, topY + 1.5, pz);
+                                addRoadbux(35);
+                                playSFX('checkpoint');
+                                showToast(`Stage ${gameData.stage} Reached! +35 Roadbux`);
+                                updateHUD(`${gameData.stage} / ${gameData.maxStage}`, `${gameData.deaths}`);
+                            }
+                        } else if (player.vel.y > 0 && prevY + player.height <= botY + 0.3 && player.pos.y + player.height >= botY) {
+                            player.pos.y = botY - player.height;
+                            player.vel.y = 0;
+                        }
+                    }
+                }
+            }
+
+            // Void / Fall Detection
+            if (player.pos.y < -18) {
+                playSFX('oof');
+                if (platformState.activeGame === 'obby') {
+                    gameData.deaths += 1;
+                    updateHUD(`${gameData.stage} / ${gameData.maxStage}`, `${gameData.deaths}`);
+                }
+                respawnPlayer();
+            }
+
+            // Hazards
+            hazards.forEach(h => {
+                if (h.rotSpeed) {
+                    h.mesh.rotation.y += h.rotSpeed;
+                    const dx = player.pos.x - h.mesh.position.x;
+                    const dz = player.pos.z - h.mesh.position.z;
+                    const dy = Math.abs((player.pos.y + 2) - h.mesh.position.y);
+                    if (dy < 2.2 && Math.hypot(dx, dz) < h.length / 2) {
+                        const angle = -h.mesh.rotation.y;
+                        const localX = dx * Math.cos(angle) - dz * Math.sin(angle);
+                        const localZ = dx * Math.sin(angle) + dz * Math.cos(angle);
+                        if (Math.abs(localX) < h.length / 2 && Math.abs(localZ) < 1.1) {
+                            playSFX('oof');
+                            if (platformState.activeGame === 'obby') {
+                                gameData.deaths += 1;
+                                updateHUD(`${gameData.stage} / ${gameData.maxStage}`, `${gameData.deaths}`);
+                            }
+                            respawnPlayer();
+                        }
+                    }
+                } else if (h.fallSpeed) {
+                    h.mesh.position.y -= h.fallSpeed * dt;
+                    h.mesh.rotation.x += 2 * dt;
+                    if (h.mesh.position.distanceTo(player.pos.clone().add(new THREE.Vector3(0, 2, 0))) < 2.8) {
+                        playSFX('oof');
+                        showToast('Hit by a Meteor!', 'border-rose-500');
+                        respawnPlayer();
+                    }
+                    if (h.mesh.position.y <= 0.8) {
+                        if (h.isMeteor && platformState.activeGame === 'sandbox' && gameData) {
+                            const blastR = h.blastRadius || 7.5;
+                            let destroyedCount = 0;
+                            if (gameData.destructibles) {
+                                gameData.destructibles.forEach(d => {
+                                    if (!d.dead && Math.hypot(d.x - h.mesh.position.x, d.z - h.mesh.position.z) <= blastR + d.radius * 0.4) {
+                                        d.dead = true;
+                                        worldGroup.remove(d.mesh);
+                                        destroyedCount++;
+                                    }
+                                });
+                            }
+                            if (gameData.villagers) {
+                                gameData.villagers.forEach(v => {
+                                    if (!v.dead && Math.hypot(v.mesh.position.x - h.mesh.position.x, v.mesh.position.z - h.mesh.position.z) <= blastR) {
+                                        v.dead = true;
+                                        worldGroup.remove(v.mesh);
+                                        destroyedCount++;
+                                    }
+                                });
+                            }
+                            if (destroyedCount > 0) {
+                                playSFX('oof');
+                                showToast(`💥 Meteor destroyed ${destroyedCount} object(s)!`, 'border-orange-400');
+                            }
+                            const aliveV = gameData.villagers.filter(v => !v.dead).length;
+                            const aliveD = gameData.destructibles.filter(d => !d.dead).length;
+                            updateHUD((gameData.tool || 'METEOR').toUpperCase(), `${aliveV + aliveD}`);
+                        }
+                        worldGroup.remove(h.mesh);
+                        h.dead = true;
+                    }
+                }
+            });
+            hazards = hazards.filter(h => !h.dead);
+
+            // Collectibles
+            collectibles.forEach(c => {
+                if (c.collected) return;
+                c.mesh.rotation.y += 2.5 * dt;
+                if (c.mesh.position.distanceTo(player.pos.clone().add(new THREE.Vector3(0, 2, 0))) < 3.4) {
+                    c.collected = true;
+                    c.mesh.visible = false;
+                    addRoadbux(c.value);
+                    if (c.type === 'citycoin') { gameData.cityCoins = (gameData.cityCoins || 0) + 1; showToast('City coin collected! +25 Roadbux'); }
+                    if (c.type === 'petgem') { gameData.petGems = (gameData.petGems || 0) + 1; showToast('Pet gem collected! +20 Roadbux'); }
+                    if (c.type === 'trophy') {
+                        showToast('🏆 YOU BEAT HARD MEGA SKY OBBY! +800 Roadbux!', 'border-amber-400');
+                        playSFX('buy');
+                    }
+                }
+            });
+
+            // Super Factory Tycoon Logic
+            if (platformState.activeGame === 'tycoon') {
+                if (gameData.dropperTier > 0) {
+                    gameData.dropTimer += dt;
+                    if (gameData.dropTimer >= gameData.dropInterval) {
+                        gameData.dropTimer = 0;
+                        const brick = new THREE.Mesh(
+                            new THREE.BoxGeometry(1.1, 1.1, 1.1),
+                            new THREE.MeshLambertMaterial({ color: gameData.dropperTier >= 2 ? 0xc084fc : 0x38bdf8 })
+                        );
+                        brick.position.set(0, 4.2, 3);
+                        worldGroup.add(brick);
+                        tycoonBricks.push({ mesh: brick, val: gameData.brickValue });
+                    }
+                }
+
+                for (let i = tycoonBricks.length - 1; i >= 0; i--) {
+                    const b = tycoonBricks[i];
+                    if (b.mesh.position.y > 1.45) b.mesh.position.y -= 9 * dt;
+                    b.mesh.position.z -= 7.5 * dt;
+                    if (b.mesh.position.z <= -14.5) {
+                        gameData.cash += b.val;
+                        if (Math.random() < 0.35) addRoadbux(3);
+                        worldGroup.remove(b.mesh);
+                        tycoonBricks.splice(i, 1);
+                    }
+                }
+
+                gameData.cash += gameData.incomePerSec * dt;
+                updateHUD(`$${Math.floor(gameData.incomePerSec)}/s`, `$${Math.floor(gameData.cash).toLocaleString()}`);
+
+                tycoonButtons.forEach(btn => {
+                    if (btn.purchased) return;
+                    if (btn.ring) {
+                        btn.ring.rotation.z += 2.2 * dt;
+                    }
+                    if (btn.cooldown > 0) btn.cooldown -= dt;
+                    const dist = Math.hypot(player.pos.x - btn.x, player.pos.z - btn.z);
+                    if (dist < 2.6 && btn.cooldown <= 0) {
+                        if (gameData.cash >= btn.cost) {
+                            gameData.cash -= btn.cost;
+                            btn.purchased = true;
+                            btn.mesh.visible = false;
+                            if (btn.ring) btn.ring.visible = false;
+                            playSFX('buy');
+                            btn.onPurchase();
+                        } else {
+                            btn.cooldown = 1.5;
+                            showToast(`Need $${btn.cost.toLocaleString()} for ${btn.label}`, 'border-amber-400');
+                        }
+                    }
+                });
+
+                // Show nearest unpurchased Tycoon upgrade cost banner when nearby
+                const promptEl = document.getElementById('worldPromptBanner');
+                if (promptEl) {
+                    let nearestBtn = null;
+                    let bestDist = 7.5;
+                    tycoonButtons.forEach(btn => {
+                        if (btn.purchased) return;
+                        const d = Math.hypot(player.pos.x - btn.x, player.pos.z - btn.z);
+                        if (d < bestDist) {
+                            bestDist = d;
+                            nearestBtn = btn;
+                        }
+                    });
+                    if (nearestBtn) {
+                        const canAfford = gameData.cash >= nearestBtn.cost;
+                        promptEl.classList.remove('hidden');
+                        promptEl.textContent = `${nearestBtn.label} — Cost: $${nearestBtn.cost.toLocaleString()} ${canAfford ? '(Walk onto pad to buy!)' : '(Not enough cash)'}`;
+                    } else {
+                        promptEl.classList.add('hidden');
+                    }
+                }
+            }
+
+            // Roadblocks City Drive controls and checkpoint progression
+            if (platformState.activeGame === 'racing' && gameData.car && !gameData.finished) {
+                const accelerating = !!(keys['KeyW'] || keys['ArrowUp'] || (joyInput.active && joyInput.y < -0.2));
+                const braking = !!(keys['KeyS'] || keys['ArrowDown'] || (joyInput.active && joyInput.y > 0.35));
+                const steering = (keys['KeyA'] || keys['ArrowLeft'] ? 1 : 0) - (keys['KeyD'] || keys['ArrowRight'] ? 1 : 0) + (joyInput.active ? joyInput.x : 0);
+                if (accelerating) gameData.carSpeed = Math.min(52, gameData.carSpeed + 25*dt);
+                else gameData.carSpeed = Math.max(0, gameData.carSpeed - 9*dt);
+                if (braking) gameData.carSpeed = Math.max(-12, gameData.carSpeed - 32*dt);
+                if (keys['Space']) gameData.carSpeed *= Math.max(0,1-4*dt);
+                gameData.carYaw += steering * dt * (0.35 + Math.abs(gameData.carSpeed)*0.025);
+                const velocity=Math.abs(gameData.carSpeed);
+                gameData.car.position.x += Math.sin(gameData.carYaw)*gameData.carSpeed*dt;
+                gameData.car.position.z -= Math.cos(gameData.carYaw)*gameData.carSpeed*dt;
+                gameData.car.position.x=Math.max(-14,Math.min(14,gameData.car.position.x));
+                gameData.car.rotation.y=gameData.carYaw;
+                gameData.carCones.forEach(c=>{if(!c.hit && Math.hypot(c.mesh.position.x-gameData.car.position.x,c.mesh.position.z-gameData.car.position.z)<3.2){c.hit=true;c.mesh.visible=false;gameData.carSpeed*=0.55;showToast('Cone hit! Speed reduced.','border-rose-400');}});
+                gameData.carWheels.forEach(w=>w.rotation.x+=gameData.carSpeed*dt*0.7);
+                player.pos.set(gameData.car.position.x,1.5,gameData.car.position.z);
+                player.yaw=gameData.carYaw;
+                gameData.distance=Math.max(gameData.distance,35-gameData.car.position.z);
+                const nextCP=Math.min(4,Math.floor(Math.max(0,gameData.distance)/85));
+                if(nextCP>gameData.checkpoint){gameData.checkpoint=nextCP;addRoadbux(50);showToast('Checkpoint reached! +50 Roadbux');playSFX('checkpoint');}
+                if(gameData.car.position.z<=-455){gameData.finished=true;gameData.carSpeed=0;addRoadbux(500);showToast('🏁 FINISH! +500 Roadbux!', 'border-amber-400');playSFX('buy');}
+                updateHUD(`${Math.round(velocity*3.6)} km/h`,`${Math.floor(gameData.distance)} / 490m`);
+            }
+
+            // Block City Explorer collectible counter
+            if (platformState.activeGame === 'city') {
+                updateHUD(`${gameData.cityCoins || 0}`,`${collectibles.filter(c=>c.collected).length} / 15`);
+            }
+            if (platformState.activeGame === 'pets') {
+                gameData.pets.forEach(p=>{const targetX=player.pos.x+Math.sin(elapsed*1.8+p.offset)*2.7;const targetZ=player.pos.z+Math.cos(elapsed*1.8+p.offset)*2.7;p.mesh.position.x+=(targetX-p.mesh.position.x)*Math.min(1,dt*4);p.mesh.position.z+=(targetZ-p.mesh.position.z)*Math.min(1,dt*4);p.mesh.position.y=0.12+Math.abs(Math.sin(elapsed*4+p.offset))*0.35;});
+                updateHUD(`${gameData.petGems || 0}`,`${collectibles.filter(c=>c.collected).length} / 18`);
+            }
+            if (platformState.activeGame === 'colordash') updateHUD(`${Math.min(18,Math.max(1,Math.floor(Math.max(0,player.spawn.z-player.pos.z)/9)+1))} / 18`,'250 R$');
+
+            // Build a Boat Logic
+            if (platformState.activeGame === 'boat' && gameData.sailing) {
+                gameData.boatZ -= 16 * dt;
+                if (keys['KeyA'] || keys['ArrowLeft']) gameData.boatX -= 16 * dt;
+                if (keys['KeyD'] || keys['ArrowRight']) gameData.boatX += 16 * dt;
+                if (joyInput.active) gameData.boatX += joyInput.x * 16 * dt;
+                gameData.boatX = Math.max(-20, Math.min(20, gameData.boatX));
+                gameData.boatGroup.position.set(gameData.boatX, 0.5, gameData.boatZ);
+                player.pos.set(gameData.boatX, 2.5, gameData.boatZ);
+
+                gameData.obstacles.forEach(o => {
+                    if (o.hit) return;
+                    if (Math.hypot(o.mesh.position.x - gameData.boatX, o.mesh.position.z - gameData.boatZ) < o.radius + 2.5) {
+                        o.hit = true;
+                        o.mesh.visible = false;
+                        gameData.boatHP -= 30;
+                        playSFX('oof');
+                        showToast('Crashed into Rock! -30 HP', 'border-rose-500');
+                        if (gameData.boatHP <= 0) {
+                            addRoadbux(Math.floor(Math.abs(gameData.boatZ) * 1.5));
+                            showToast('Boat Sunk! Earned Roadbux for distance!');
+                            gameData.sailing = false;
+                            gameData.boatZ = 0; gameData.boatX = 0;
+                            gameData.boatHP = gameData.maxHP;
+                            gameData.boatGroup.position.set(0, 0.5, 0);
+                        }
+                    }
+                });
+
+                if (gameData.boatZ <= -180) {
+                    addRoadbux(600);
+                    playSFX('buy');
+                    showToast('🏆 TREASURE CLAIMED! +600 Roadbux!', 'border-amber-400');
+                    gameData.sailing = false;
+                    gameData.boatZ = 0; gameData.boatX = 0;
+                    gameData.boatGroup.position.set(0, 0.5, 0);
+                }
+                updateHUD(`${gameData.boatHP} HP`, `${Math.floor(Math.abs(gameData.boatZ))} / 180m`);
+            }
+
+            // Block Royale Logic
+            if (platformState.activeGame === 'royale') {
+                if (gameData.fireCooldown > 0) gameData.fireCooldown -= dt;
+                gameData.stormRadius = Math.max(12, gameData.stormRadius - 1.6 * dt);
+                const scale = gameData.stormRadius / 95;
+                gameData.stormRing.scale.set(scale, scale, 1);
+
+                if (Math.hypot(player.pos.x, player.pos.z) > gameData.stormRadius) {
+                    gameData.hp -= 12 * dt;
+                }
+
+                gameData.lasers.forEach(l => {
+                    l.mesh.position.addScaledVector(l.dir, (l.speed || 65) * dt);
+                    l.life -= dt;
+
+                    // Check if shot hits any built wall/ramp
+                    if (gameData.builtWalls) {
+                        for (let w = 0; w < gameData.builtWalls.length; w++) {
+                            const wall = gameData.builtWalls[w];
+                            if (wall.visible && l.mesh.position.distanceTo(wall.position) < 3.4) {
+                                l.life = 0;
+                                break;
+                            }
+                        }
+                    }
+
+                    gameData.bots.forEach(b => {
+                        if (b.dead) return;
+                        if (l.mesh.position.distanceTo(b.mesh.position.clone().add(new THREE.Vector3(0, 2, 0))) < 2.8) {
+                            b.hp -= (l.dmg || 35);
+                            l.life = 0;
+                            if (b.hp <= 0) {
+                                b.dead = true;
+                                b.mesh.visible = false;
+                                gameData.kills += 1;
+                                gameData.mats += 25;
+                                addRoadbux(120);
+                                playSFX('coin');
+                                showToast('Eliminated Bot! +120 Roadbux & +25 Mats!', 'border-amber-400');
+                            }
+                        }
+                    });
+                    if (l.life <= 0) worldGroup.remove(l.mesh);
+                });
+                gameData.lasers = gameData.lasers.filter(l => l.life > 0);
+
+                const aliveBots = gameData.bots.filter(b => !b.dead);
+                aliveBots.forEach(b => {
+                    const dir = player.pos.clone().sub(b.mesh.position).setY(0).normalize();
+                    b.mesh.position.addScaledVector(dir, 5.5 * dt);
+                    if (b.mesh.position.distanceTo(player.pos) < 3.5) {
+                        if (gameData.shield > 0) {
+                            gameData.shield = Math.max(0, gameData.shield - 18 * dt);
+                        } else {
+                            gameData.hp -= 18 * dt;
+                        }
+                    }
+                });
+
+                updateHUD(`${aliveBots.length + 1} Alive`, `${Math.max(0, Math.floor(gameData.hp))} HP / ${Math.floor(gameData.shield)} SHD`);
+                if (aliveBots.length === 0) {
+                    addRoadbux(750);
+                    showToast('🏆 #1 VICTORY ROYALE! +750 Roadbux!', 'border-amber-400');
+                    leaveGame();
+                } else if (gameData.hp <= 0) {
+                    playSFX('oof');
+                    showToast('Eliminated! Try again!');
+                    leaveGame();
+                }
+            }
+
+            // GodBox Sandbox Villagers
+            if (platformState.activeGame === 'sandbox' && gameData.villagers) {
+                gameData.villagers.forEach(v => {
+                    if (v.dead) return;
+                    v.mesh.position.x += v.vx * dt;
+                    v.mesh.position.z += v.vz * dt;
+                    v.timer -= dt;
+                    if (v.timer <= 0 || Math.abs(v.mesh.position.x) > 40 || Math.abs(v.mesh.position.z) > 40) {
+                        v.vx = (Math.random() - 0.5) * 6;
+                        v.vz = (Math.random() - 0.5) * 6;
+                        v.timer = 1.5 + Math.random() * 2;
+                    }
+                });
+            }
+
+            // Animate Blocky Character Mesh & Limbs
+            if (playerMesh && platformState.activeGame !== 'racing') {
+                playerMesh.position.copy(player.pos);
+                playerMesh.rotation.y = player.yaw;
+
+                const horizSpeed = Math.hypot(player.vel.x, player.vel.z);
+                const { leftArmPivot, rightArmPivot, leftLegPivot, rightLegPivot } = playerMesh.userData;
+                if (!player.onGround) {
+                    leftArmPivot.rotation.x = -2.4;
+                    rightArmPivot.rotation.x = -2.4;
+                    leftLegPivot.rotation.x = 0.4;
+                    rightLegPivot.rotation.x = -0.4;
+                } else if (horizSpeed > 1.2) {
+                    player.walkTime += dt * horizSpeed * 0.65;
+                    const swing = Math.sin(player.walkTime) * 0.85;
+                    leftLegPivot.rotation.x = swing;
+                    rightLegPivot.rotation.x = -swing;
+                    leftArmPivot.rotation.x = -swing * 0.8;
+                    rightArmPivot.rotation.x = swing * 0.8;
+                } else {
+                    leftLegPivot.rotation.x *= 0.8;
+                    rightLegPivot.rotation.x *= 0.8;
+                    leftArmPivot.rotation.x *= 0.8;
+                    rightArmPivot.rotation.x *= 0.8;
+                }
+            }
+
+            // Third-Person Orbit Camera Follow
+            const lookTarget = player.pos.clone().add(new THREE.Vector3(0, 3.6, 0));
+            const camX = lookTarget.x + Math.sin(camOrbit.yaw) * Math.cos(camOrbit.pitch) * camOrbit.distance;
+            const camY = lookTarget.y + Math.sin(camOrbit.pitch) * camOrbit.distance;
+            const camZ = lookTarget.z + Math.cos(camOrbit.yaw) * Math.cos(camOrbit.pitch) * camOrbit.distance;
+            camera.position.set(camX, camY, camZ);
+            camera.lookAt(lookTarget);
+        }
+
+        // ============================================================================
+        // 8. INPUT HANDLERS (KEYBOARD, MOUSE ORBIT, & MOBILE TOUCH)
+        // ============================================================================
+        function setupInputHandlers() {
+            window.addEventListener('keydown', e => {
+                keys[e.code] = true;
+                if (e.code === 'Escape' && platformState.activeGame) {
+                    togglePauseMenu();
+                }
+                if (e.code === 'KeyF' && platformState.activeGame === 'royale') {
+                    window.fireRoyaleLaser();
+                }
+            });
+            window.addEventListener('keyup', e => {
+                keys[e.code] = false;
+            });
+
+            const canvas = document.getElementById('gameCanvas');
+            let dragMoved = false;
+            canvas.addEventListener('mousedown', e => {
+                camOrbit.dragging = true;
+                dragMoved = false;
+                camOrbit.lastX = e.clientX;
+                camOrbit.lastY = e.clientY;
+            });
+            window.addEventListener('mouseup', () => {
+                if (camOrbit.dragging && !dragMoved && platformState.activeGame === 'royale') {
+                    window.fireRoyaleLaser();
+                }
+                camOrbit.dragging = false;
+            });
+            window.addEventListener('mousemove', e => {
+                if (!camOrbit.dragging) return;
+                const dx = e.clientX - camOrbit.lastX;
+                const dy = e.clientY - camOrbit.lastY;
+                if (Math.hypot(dx, dy) > 4) dragMoved = true;
+                camOrbit.yaw -= dx * 0.0075;
+                camOrbit.pitch = Math.max(0.08, Math.min(1.3, camOrbit.pitch + dy * 0.006));
+                camOrbit.lastX = e.clientX;
+                camOrbit.lastY = e.clientY;
+            });
+
+            canvas.addEventListener('wheel', e => {
+                camOrbit.distance = Math.max(8, Math.min(34, camOrbit.distance + e.deltaY * 0.012));
+            }, { passive: true });
+
+            // Mobile Touch Camera Orbit
+            let camTouchId = null;
+            canvas.addEventListener('touchstart', e => {
+                for (let i = 0; i < e.changedTouches.length; i++) {
+                    const t = e.changedTouches[i];
+                    if (camTouchId === null) {
+                        camTouchId = t.identifier;
+                        camOrbit.lastX = t.clientX;
+                        camOrbit.lastY = t.clientY;
+                    }
+                }
+            }, { passive: true });
+
+            canvas.addEventListener('touchmove', e => {
+                for (let i = 0; i < e.changedTouches.length; i++) {
+                    const t = e.changedTouches[i];
+                    if (t.identifier === camTouchId) {
+                        const dx = t.clientX - camOrbit.lastX;
+                        const dy = t.clientY - camOrbit.lastY;
+                        camOrbit.yaw -= dx * 0.009;
+                        camOrbit.pitch = Math.max(0.08, Math.min(1.3, camOrbit.pitch + dy * 0.007));
+                        camOrbit.lastX = t.clientX;
+                        camOrbit.lastY = t.clientY;
+                    }
+                }
+            }, { passive: true });
+
+            canvas.addEventListener('touchend', e => {
+                for (let i = 0; i < e.changedTouches.length; i++) {
+                    if (e.changedTouches[i].identifier === camTouchId) {
+                        camTouchId = null;
+                    }
+                }
+            });
+
+            // Virtual Joystick
+            const joyZone = document.getElementById('joystickZone');
+            const joyKnob = document.getElementById('joystickKnob');
+            let joyTouchId = null;
+
+            function handleJoyMove(clientX, clientY) {
+                const rect = joyZone.getBoundingClientRect();
+                const centerX = rect.left + rect.width / 2;
+                const centerY = rect.top + rect.height / 2;
+                const maxR = rect.width / 2 - 16;
+                let dx = clientX - centerX;
+                let dy = clientY - centerY;
+                const dist = Math.hypot(dx, dy);
+                if (dist > maxR) {
+                    dx = (dx / dist) * maxR;
+                    dy = (dy / dist) * maxR;
+                }
+                joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+                joyInput.x = dx / maxR;
+                joyInput.y = dy / maxR;
+                joyInput.active = true;
+            }
+
+            joyZone.addEventListener('touchstart', e => {
+                e.preventDefault();
+                const t = e.changedTouches[0];
+                joyTouchId = t.identifier;
+                handleJoyMove(t.clientX, t.clientY);
+            }, { passive: false });
+
+            joyZone.addEventListener('touchmove', e => {
+                e.preventDefault();
+                for (let i = 0; i < e.changedTouches.length; i++) {
+                    if (e.changedTouches[i].identifier === joyTouchId) {
+                        handleJoyMove(e.changedTouches[i].clientX, e.changedTouches[i].clientY);
+                    }
+                }
+            }, { passive: false });
+
+            const resetJoy = () => {
+                joyTouchId = null;
+                joyInput.active = false;
+                joyInput.x = 0;
+                joyInput.y = 0;
+                joyKnob.style.transform = 'translate(0px, 0px)';
+            };
+            joyZone.addEventListener('touchend', resetJoy);
+            joyZone.addEventListener('touchcancel', resetJoy);
+
+            const jumpBtn = document.getElementById('mobileJumpBtn');
+            jumpBtn.addEventListener('touchstart', e => {
+                e.preventDefault();
+                ensureAudio();
+                if (player.onGround) {
+                    player.vel.y = player.jumpForce;
+                    player.onGround = false;
+                    playSFX('jump');
+                }
+            }, { passive: false });
+        }
+
+        function onWindowResize() {
+            const container = document.getElementById('canvasContainer');
+            const width = Math.max(1, container ? container.clientWidth || window.innerWidth : window.innerWidth);
+            const height = Math.max(1, container ? container.clientHeight || window.innerHeight : window.innerHeight);
+
+            if (renderer && camera) {
+                camera.aspect = width / height;
+                camera.updateProjectionMatrix();
+                renderer.setSize(width, height, false);
+            }
+            if (platformState.currentTab === 'avatar') {
+                resizeAvatarCanvas();
+            }
+        }
+        window.addEventListener('resize', onWindowResize);
+
+        // ============================================================================
+        // 9. MASTER ANIMATION LOOP
+        // ============================================================================
+        const clock = new THREE.Clock();
+        function animate() {
+            requestAnimationFrame(animate);
+            const dt = Math.min(clock.getDelta(), 0.05);
+            const elapsed = clock.getElapsedTime();
+
+            if (platformState.currentTab === 'avatar' && avRenderer && avScene && avCamera) {
+                if (!avDragging) avRotY += 0.008;
+                if (avMesh) avMesh.rotation.y = avRotY;
+                avRenderer.render(avScene, avCamera);
+            }
+
+            if (platformState.activeGame && renderer && scene && camera) {
+                updateGameLogic(dt, elapsed);
+                renderer.render(scene, camera);
+            }
+        }
+
+        window.onload = function () {
+            loadSavedData();
+            initAvatarCustomizer();
+            init3DEngine();
+            animate();
+        };
+
+        // Ensure inline HTML onclick handlers always resolve reliably
+        window.switchTab = switchTab;
+        window.filterGames = filterGames;
+        window.toggleSound = toggleSound;
+        window.launchGame = launchGame;
+        window.saveUsername = saveUsername;
+        window.togglePauseMenu = togglePauseMenu;
+        window.respawnPlayer = respawnPlayer;
+        window.leaveGame = leaveGame;
+    </script>
+</body>
+</html>
